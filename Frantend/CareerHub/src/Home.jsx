@@ -2,6 +2,7 @@
 // Same home page as before. The links that used to be in the navbar (Dashboard, Messages, Contact)
 // are now on the Profile page. Fixes: the search box and the Trending buttons send "keyword"
 // (what the Jobs page reads), and the category cards open the Jobs page with the matching category filter.
+// Phone fixes: social bar hidden on phone, smaller heading on small screens, last category card full width, CTA centered.
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -110,10 +111,13 @@ export default function Home() {
     <div className="bg-slate-50 text-slate-800 font-sans">
       <Navbar />
 
-      <SocialSidebar links={[
-        { href: "#", icon: <FaLinkedin /> }, { href: "#", icon: <FaInstagram /> },
-        { href: "#", icon: <FaYoutube /> }, { href: "#", icon: <FaFacebook /> },
-      ]} />
+      {/* social icons: laptop only (phone par content ke upar aa jata tha) */}
+      <div className="hidden lg:block">
+        <SocialSidebar links={[
+          { href: "#", icon: <FaLinkedin /> }, { href: "#", icon: <FaInstagram /> },
+          { href: "#", icon: <FaYoutube /> }, { href: "#", icon: <FaFacebook /> },
+        ]} />
+      </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 pb-12 pt-4">
         <main className="space-y-14 min-w-0">
@@ -123,7 +127,7 @@ export default function Home() {
               <span className="inline-flex items-center gap-2 rounded-full bg-blue-100 text-[#2563EB] text-xs font-semibold px-4 py-1.5">
                 <FaRocket className="w-3 h-3" /> Your Career Partner
               </span>
-              <h1 className="mt-5 text-5xl md:text-6xl font-black leading-[1.05] text-slate-900">
+              <h1 className="mt-5 text-4xl sm:text-5xl md:text-6xl font-black leading-[1.05] text-slate-900">
                 Find Your<br /><span className="text-[#2563EB]">Dream Job</span>
               </h1>
               <p className="mt-4 text-slate-600 max-w-md">
@@ -170,7 +174,7 @@ export default function Home() {
             <SectionHead title="Popular Categories" />
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               {categories.map((c) => (
-                <Link key={c.title} to={`/jobs?category=${encodeURIComponent(c.cat)}`} className="bg-white border border-slate-200 rounded-xl p-5 text-center shadow-sm hover:shadow-md hover:-translate-y-0.5 transition">
+                <Link key={c.title} to={`/jobs?category=${encodeURIComponent(c.cat)}`} className="last:col-span-2 md:last:col-span-1 bg-white border border-slate-200 rounded-xl p-5 text-center shadow-sm hover:shadow-md hover:-translate-y-0.5 transition">
                   <span className="mx-auto mb-3 grid place-items-center w-11 h-11 rounded-lg bg-blue-50 text-[#2563EB] text-lg">{c.icon}</span>
                   <p className="font-semibold text-sm text-slate-900">{c.title}</p>
                   <p className="text-xs text-slate-500 mt-1">{jobsLoading ? "..." : `${countOf(c.cat)} ${countOf(c.cat) === 1 ? "Job" : "Jobs"}`}</p>
@@ -235,8 +239,8 @@ export default function Home() {
           </section>
 
           {/* CTA */}
-          <section className="rounded-2xl bg-gradient-to-r from-[#071A4D] to-[#0B3FA8] text-white px-6 md:px-10 py-8 flex flex-col md:flex-row items-center justify-between gap-5">
-            <div className="flex items-center gap-4">
+          <section className="rounded-2xl bg-gradient-to-r from-[#071A4D] to-[#0B3FA8] text-white px-6 md:px-10 py-8 flex flex-col md:flex-row items-center justify-between gap-5 text-center md:text-left">
+            <div className="flex flex-col md:flex-row items-center gap-4">
               <FaRocket className="w-10 h-10 text-[#5FA8FF] shrink-0" />
               <div>
                 <h2 className="text-xl font-bold">Ready to take the next step in your career?</h2>

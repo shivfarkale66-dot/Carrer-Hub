@@ -1,15 +1,15 @@
 // Put this file in: src/Navbar.jsx   (replaces your old Navbar.jsx)
 //
+// Laptop: top bar with icon + name for every menu item, bell, profile circle
 // Phone (LinkedIn style):
 //   top    -> logo, Messages icon, Profile circle
-//   bottom -> Home, Find Jobs, Companies, Notifications, Help (icons + names)
-// Admin (recruiter) phone: top -> logo, bell, Admin badge, Messages, Logout
-//                          bottom -> Interviews, Live, Applications, Jobs, Contact
-// Desktop: same as before (menu in the top bar)
+//   bottom -> Home, Find Jobs, Companies, NotificationBell, Help
+// Admin phone: top -> logo, bell, Admin badge, Messages, Logout
+//              bottom -> Interviews, Live, Applications, Jobs, Contact
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  Home, Briefcase, Building2, Bell, HelpCircle,
+  Home, Briefcase, Building2, HelpCircle,
   MessageCircle, LogOut, Calendar, Radio, FileText, Mail,
 } from "lucide-react";
 import logo from "./assets/careerhub-icon.png";
@@ -49,48 +49,31 @@ const THEMES = {
 const T = THEMES[THEME];
 const ACCENT_TEXT = THEME === "blue" ? "text-[#5FA8FF]" : "text-[#FF8A00]";
 
-// Desktop menu items: [text, route]
+// Menu items: [text, route, icon]
 // Visitors and job seekers
 const publicMenu = [
-  ["Home", "/"],
-  ["Find Jobs", "/jobs"],
-  ["Companies", "/companies"],
-  ["Help", "/help"],
+  ["Home", "/", Home],
+  ["Find Jobs", "/jobs", Briefcase],
+  ["Companies", "/companies", Building2],
+  ["Help", "/help", HelpCircle],
 ];
+
+const userMenu = [...publicMenu, ["Messages", "/messages", MessageCircle]];
 
 // Admin (recruiter) only
 const adminMenu = [
-  ["Interviews", "/admin"],
-  ["Live", "/admin/live"],
-  ["Applications", "/admin/applications"],
-  ["Jobs", "/admin/jobs"],
-  ["Messages", "/admin/messages"],
-  ["Contact", "/admin/contact"],
-];
-
-// Phone bottom bar items: [text, route, icon]
-const visitorBottom = [
-  ["Home", "/", Home],
-  ["Find Jobs", "/jobs", Briefcase],
-  ["Companies", "/companies", Building2],
-  ["Help", "/help", HelpCircle],
-];
-
-const userBottom = [
-  ["Home", "/", Home],
-  ["Find Jobs", "/jobs", Briefcase],
-  ["Companies", "/companies", Building2],
-  ["Notifications", "/notifications", Bell],
-  ["Help", "/help", HelpCircle],
-];
-
-const adminBottom = [
   ["Interviews", "/admin", Calendar],
   ["Live", "/admin/live", Radio],
   ["Applications", "/admin/applications", FileText],
   ["Jobs", "/admin/jobs", Briefcase],
+  ["Messages", "/admin/messages", MessageCircle],
   ["Contact", "/admin/contact", Mail],
 ];
+
+// Phone bottom bar ("bell" = the NotificationBell component)
+const visitorBottom = publicMenu;
+const userBottom = [publicMenu[0], publicMenu[1], publicMenu[2], "bell", publicMenu[3]];
+const adminBottom = adminMenu.filter(([text]) => text !== "Messages");
 
 // Routes that should highlight a menu item
 const isActive = (route, path) =>
@@ -105,14 +88,29 @@ function getLoggedInUser() {
   }
 }
 
+// true on laptop/desktop screens (1024px and wider)
+function useIsDesktop() {
+  const query = "(min-width: 1024px)";
+  const [desktop, setDesktop] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setDesktop(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return desktop;
+}
+
 // One navbar used on every page (floating pill on top + bottom bar on phone).
 export default function Navbar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [user, setUser] = useState(getLoggedInUser());
+  const isDesktop = useIsDesktop();
 
   const isAdmin = user?.role === "ADMIN";
-  const menu = isAdmin ? adminMenu : user ? [...publicMenu, ["Messages", "/messages"]] : publicMenu;
+  const menu = isAdmin ? adminMenu : user ? userMenu : publicMenu;
   const bottom = isAdmin ? adminBottom : user ? userBottom : visitorBottom;
   const initial = (user?.fullName || user?.name || "U").trim().charAt(0).toUpperCase();
 
@@ -158,12 +156,15 @@ export default function Navbar() {
             <span>CareerHub</span>
           </Link>
 
-          {/* Desktop menu */}
-          <ul className="hidden lg:flex items-center gap-1 xl:gap-4 font-medium whitespace-nowrap">
-            {menu.map(([text, to]) => (
+          {/* Laptop menu: icon + name */}
+          <ul className="hidden lg:flex items-center gap-1 xl:gap-3 font-medium whitespace-nowrap">
+            {menu.map(([text, to, Icon]) => (
               <li key={text}>
                 <Link to={to} className={linkClass(to)}>
-                  {text}
+                  <span className="flex items-center gap-2">
+                    <Icon size={18} />
+                    {text}
+                  </span>
                   {!isActive(to, pathname) && (
                     <span className={`absolute bottom-0.5 left-4 h-[2px] w-0 transition-all duration-300 group-hover:w-[calc(100%-2rem)] ${T.underline}`} />
                   )}
@@ -175,12 +176,10 @@ export default function Navbar() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-4 xl:gap-5 whitespace-nowrap">
             {user ? (
               <>
-                {/* Bell: admin always; job seeker only on desktop (phone has it in the bottom bar) */}
-                <div className={isAdmin ? "" : "hidden lg:block"}>
-                  <NotificationBell />
-                </div>
+                {/* Bell on top: admin always, job seeker on laptop only (phone has it in the bottom bar) */}
+                {(isAdmin || isDesktop) && <NotificationBell />}
 
-                {/* Messages icon (phone only, desktop has it in the menu) */}
+                {/* Messages icon (phone only, laptop has it in the menu) */}
                 <Link
                   to={isAdmin ? "/admin/messages" : "/messages"}
                   aria-label="Messages"
@@ -203,8 +202,9 @@ export default function Navbar() {
                     </button>
                     <button
                       onClick={handleLogout}
-                      className={`hidden lg:block ${T.btn} px-9 py-3 rounded-full transition-all duration-300`}
+                      className={`hidden lg:flex items-center gap-2 ${T.btn} px-7 py-3 rounded-full transition-all duration-300`}
                     >
+                      <LogOut size={18} />
                       Logout
                     </button>
                   </>
@@ -250,18 +250,31 @@ export default function Navbar() {
       <nav
         className={`lg:hidden fixed inset-x-0 bottom-0 z-50 flex justify-around border-t pb-[env(safe-area-inset-bottom)] ${T.mobileBox}`}
       >
-        {bottom.map(([text, to, Icon]) => (
-          <Link
-            key={text}
-            to={to}
-            className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] ${
-              isActive(to, pathname) ? ACCENT_TEXT : `${T.text} opacity-70`
-            }`}
-          >
-            <Icon size={22} />
-            <span>{text}</span>
-          </Link>
-        ))}
+        {bottom.map((item) =>
+          item === "bell" ? (
+            <div
+              key="bell"
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] ${T.text}`}
+            >
+              <NotificationBell />
+              <span className="opacity-70">Notifications</span>
+            </div>
+          ) : (
+            <Link
+              key={item[0]}
+              to={item[1]}
+              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] ${
+                isActive(item[1], pathname) ? ACCENT_TEXT : `${T.text} opacity-70`
+              }`}
+            >
+              {(() => {
+                const Icon = item[2];
+                return <Icon size={22} />;
+              })()}
+              <span>{item[0]}</span>
+            </Link>
+          )
+        )}
       </nav>
     </>
   );
