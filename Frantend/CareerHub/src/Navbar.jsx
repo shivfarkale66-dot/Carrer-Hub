@@ -135,7 +135,7 @@ export default function Navbar() {
   };
 
   const linkClass = (route) =>
-    `group relative px-3 xl:px-5 py-1.5 rounded-md transition-colors duration-300 ${
+    `group relative block px-3 xl:px-5 py-1 rounded-xl transition-colors duration-300 ${
       isActive(route, pathname) ? T.active : T.link
     }`;
 
@@ -162,7 +162,7 @@ export default function Navbar() {
               <li key={text}>
                 <Link to={to} className={linkClass(to)}>
                   <span className="flex flex-col items-center gap-1 text-xs xl:text-sm">
-                    <Icon size={22} />
+                    <Icon size={20} />
                     {text}
                   </span>
                   {!isActive(to, pathname) && (
