@@ -135,7 +135,7 @@ export default function Navbar() {
   };
 
   const linkClass = (route) =>
-    `group relative px-4 py-2 rounded-md transition-colors duration-300 ${
+    `group relative px-3 py-1.5 rounded-md transition-colors duration-300 ${
       isActive(route, pathname) ? T.active : T.link
     }`;
 
@@ -161,12 +161,12 @@ export default function Navbar() {
             {menu.map(([text, to, Icon]) => (
               <li key={text}>
                 <Link to={to} className={linkClass(to)}>
-                  <span className="flex items-center gap-2">
-                    <Icon size={18} />
+                  <span className="flex flex-col items-center gap-0.5 text-xs">
+                    <Icon size={20} />
                     {text}
                   </span>
                   {!isActive(to, pathname) && (
-                    <span className={`absolute bottom-0.5 left-4 h-[2px] w-0 transition-all duration-300 group-hover:w-[calc(100%-2rem)] ${T.underline}`} />
+                    <span className={`absolute bottom-0 left-3 h-[2px] w-0 transition-all duration-300 group-hover:w-[calc(100%-1.5rem)] ${T.underline}`} />
                   )}
                 </Link>
               </li>
@@ -256,7 +256,7 @@ export default function Navbar() {
               key="bell"
               className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] ${T.text}`}
             >
-              <NotificationBell />
+              <NotificationBell placeUp />
               <span className="opacity-70">Notifications</span>
             </div>
           ) : (
