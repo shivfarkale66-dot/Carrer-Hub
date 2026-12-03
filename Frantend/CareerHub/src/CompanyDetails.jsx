@@ -126,13 +126,13 @@ export default function CompanyDetails() {
   return shell(
     <>
       {/* Page banner */}
-      <section className="bg-slate-800 text-white text-center py-14 px-6">
+      {/* <section className="bg-slate-800 text-white text-center py-14 px-6">
         <h1 className="text-5xl font-bold">Company Details</h1>
         <p className="mt-6">
           <Link to="/" className="hover:text-[#FF8A00]">Home</Link> ›{" "}
           <Link to="/companies" className="hover:text-[#FF8A00]">Companies</Link> › {company.name}
         </p>
-      </section>
+      </section> */}
 
       <div className="px-6 md:px-32 py-12 space-y-6">
         {/* Company header */}

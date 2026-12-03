@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+/* @import "tailwindcss"; */
+
+/* phone par page side me na hile */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/* phone ke niche wale navbar ke peeche content / footer na chhupe */
+@media (max-width: 1023px) {
+  body { padding-bottom: 72px; }
+}
