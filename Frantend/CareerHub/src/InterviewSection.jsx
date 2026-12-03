@@ -1,4 +1,3 @@
-
 import { useNavigate } from "react-router-dom";
 import {
   JOIN_BEFORE_MIN,
@@ -10,237 +9,137 @@ import {
   timeUntil,
 } from "./InterviewUtils.js";
 
-const typeLabel = { VIDEO: "Video", AUDIO: "Audio" };
-
-const typeStyle = {
-  VIDEO: "bg-purple-100 text-purple-700 border-purple-200",
-  AUDIO: "bg-teal-100 text-teal-700 border-teal-200",
+// Har state ka naam aur rang ek hi jagah
+const STATE = {
+  UPCOMING: { label: "Scheduled", color: "bg-blue-100 text-blue-700" },
+  JOIN_SOON: { label: "Starting soon", color: "bg-amber-100 text-amber-700" },
+  LIVE: { label: "Live now", color: "bg-emerald-100 text-emerald-700" },
+  COMPLETED: { label: "Completed", color: "bg-emerald-100 text-emerald-700" },
+  CANCELLED: { label: "Cancelled", color: "bg-red-100 text-red-700" },
+  MISSED: { label: "Missed", color: "bg-gray-100 text-gray-700" },
 };
 
-const stateInfo = {
-  UPCOMING: {
-    label: "Scheduled",
-    style: "bg-blue-100 text-blue-700 border-blue-200",
-  },
-  JOIN_SOON: {
-    label: "Starting soon",
-    style: "bg-amber-100 text-amber-700 border-amber-200",
-  },
-  LIVE: {
-    label: "Live now",
-    style: "bg-emerald-100 text-emerald-700 border-emerald-200",
-  },
-  COMPLETED: {
-    label: "Completed",
-    style: "bg-emerald-100 text-emerald-700 border-emerald-200",
-  },
-  CANCELLED: {
-    label: "Cancelled",
-    style: "bg-red-100 text-red-700 border-red-200",
-  },
-  MISSED: {
-    label: "Missed",
-    style: "bg-gray-100 text-gray-700 border-gray-200",
-  },
-};
-
-function Badge({ className, children }) {
+function Badge({ color, children }) {
   return (
-    <span
-      className={`rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap ${className}`}
-    >
+    <span className={`rounded-full px-3 py-1 text-xs font-medium ${color}`}>
       {children}
     </span>
   );
 }
 
-function CompanyLogo({ name }) {
+// Ek hi card upcoming aur history dono ke liye
+function InterviewCard({ iv, now, onJoin }) {
+  const { start } = getTimes(iv);
+  const info = STATE[iv.state] || STATE.UPCOMING;
+  const upcoming = isUpcomingState(iv.state);
+  const canJoin = iv.state === "JOIN_SOON" || iv.state === "LIVE";
+  const isAudio = iv.mode === "AUDIO";
+
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-lg font-bold text-blue-700">
-      {(name || "C").trim().charAt(0).toUpperCase()}
-    </div>
+    <li className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h4 className="truncate font-semibold text-gray-900">{iv.jobTitle}</h4>
+          <p className="text-sm text-gray-500">{iv.companyName || "Company"}</p>
+          <p className="mt-1 text-sm text-gray-600">
+            {fmtDate(start)}, {fmtTime(start)} - {iv.durationMinutes || 30} min
+          </p>
+
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Badge
+              color={isAudio ? "bg-teal-100 text-teal-700" : "bg-purple-100 text-purple-700"}
+            >
+              {isAudio ? "Audio" : "Video"}
+            </Badge>
+            <Badge color={info.color}>{info.label}</Badge>
+            {iv.state === "UPCOMING" && (
+              <span className="text-xs text-gray-500">{timeUntil(start, now)}</span>
+            )}
+          </div>
+        </div>
+
+        {upcoming && (
+          <div className="shrink-0 sm:text-right">
+            <button
+              type="button"
+              disabled={!canJoin}
+              onClick={() => onJoin(iv.id)}
+              className="rounded-full bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Join Interview
+            </button>
+            {!canJoin && (
+              <p className="mt-2 text-xs text-gray-500">
+                Opens {JOIN_BEFORE_MIN} minutes before start
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {upcoming && iv.notes && (
+        <p className="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
+          {iv.notes}
+        </p>
+      )}
+    </li>
   );
 }
 
-function EmptyBox({ text }) {
+function Section({ title, items, emptyText, now, onJoin }) {
   return (
-    <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
-      {text}
-    </div>
+    <>
+      <h3 className="mb-4 text-lg font-semibold text-gray-900">{title}</h3>
+
+      {items.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-500">
+          {emptyText}
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((iv) => (
+            <InterviewCard key={iv.id} iv={iv} now={now} onJoin={onJoin} />
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
 export default function InterviewSection({ items, loading, error, now }) {
   const navigate = useNavigate();
 
-  const withState = items.map((iv) => ({
-    ...iv,
-    state: getState(iv, now),
-  }));
+  if (loading) return <p className="text-gray-600">Loading interviews...</p>;
+  if (error) return <p className="text-red-600">{error}</p>;
 
-  const upcoming = withState
-    .filter((iv) => isUpcomingState(iv.state))
-    .sort(
-      (a, b) =>
-        new Date(a.scheduledAt) - new Date(b.scheduledAt)
-    );
+  const all = items.map((iv) => ({ ...iv, state: getState(iv, now) }));
+  const byDate = (a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt);
 
-  const history = withState
-    .filter((iv) => !isUpcomingState(iv.state))
-    .sort(
-      (a, b) =>
-        new Date(b.scheduledAt) - new Date(a.scheduledAt)
-    );
+  // upcoming: jo pehle hai wo upar; history: jo naya hai wo upar
+  const upcoming = all.filter((iv) => isUpcomingState(iv.state)).sort(byDate);
+  const history = all.filter((iv) => !isUpcomingState(iv.state)).sort((a, b) => byDate(b, a));
 
-  if (loading)
-    return <p className="text-gray-600">Loading interviews...</p>;
-
-  if (error)
-    return <p className="text-red-600">{error}</p>;
+  const join = (id) => navigate(`/interview/${id}`);
 
   return (
     <div className="bg-white text-gray-900">
+      <Section
+        title="Upcoming interviews"
+        items={upcoming}
+        emptyText="No upcoming interviews. When a company schedules one, it will show up here."
+        now={now}
+        onJoin={join}
+      />
 
-      {/* Upcoming interviews */}
+      <div className="mt-10" />
 
-      <h3 className="mb-4 text-lg font-semibold text-gray-900">
-        Upcoming interviews
-      </h3>
-
-      {upcoming.length === 0 ? (
-        <EmptyBox text="No upcoming interviews. When a company schedules one, it will show up here." />
-      ) : (
-        <ul className="space-y-3">
-          {upcoming.map((iv) => {
-            const { start } = getTimes(iv);
-            const info = stateInfo[iv.state];
-            const canJoin =
-              iv.state === "JOIN_SOON" || iv.state === "LIVE";
-
-            return (
-              <li
-                key={iv.id}
-                className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md"
-              >
-                <div className="flex flex-col gap-4 md:flex-row md:items-center">
-
-                  <div className="flex min-w-0 flex-1 items-start gap-4">
-                    <CompanyLogo name={iv.companyName} />
-
-                    <div className="min-w-0">
-                      <h4 className="truncate text-lg font-semibold text-gray-900">
-                        {iv.jobTitle}
-                      </h4>
-
-                      <p className="text-sm text-gray-500">
-                        {iv.companyName || "Company"}
-                      </p>
-
-                      <p className="mt-2 text-sm text-gray-600">
-                        {fmtDate(start)}, {fmtTime(start)} -{" "}
-                        {iv.durationMinutes || 30} min
-                      </p>
-
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <Badge className={typeStyle[iv.mode]}>
-                          {typeLabel[iv.mode]} interview
-                        </Badge>
-
-                        <Badge className={info.style}>
-                          {info.label}
-                        </Badge>
-
-                        {iv.state === "UPCOMING" && (
-                          <span className="text-xs text-gray-500">
-                            {timeUntil(start, now)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 md:text-right">
-                    <button
-                      type="button"
-                      disabled={!canJoin}
-                      onClick={() =>
-                        navigate(`/interview/${iv.id}`)
-                      }
-                      className="rounded-full bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Join Interview
-                    </button>
-
-                    {!canJoin && (
-                      <p className="mt-2 text-xs text-gray-500">
-                        Opens {JOIN_BEFORE_MIN} minutes before start
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {iv.notes && (
-                  <p className="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-3 text-sm text-gray-600">
-                    {iv.notes}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {/* Interview history */}
-
-      <h3 className="mb-4 mt-10 text-lg font-semibold text-gray-900">
-        Interview history
-      </h3>
-
-      {history.length === 0 ? (
-        <EmptyBox text="Your completed and cancelled interviews will appear here." />
-      ) : (
-        <ul className="space-y-3">
-          {history.map((iv) => {
-            const { start } = getTimes(iv);
-            const info = stateInfo[iv.state];
-
-            return (
-              <li
-                key={iv.id}
-                className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md sm:flex-row sm:items-center"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-4">
-                  <CompanyLogo name={iv.companyName} />
-
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-gray-900">
-                      {iv.jobTitle}
-                    </p>
-
-                    <p className="truncate text-sm text-gray-500">
-                      {iv.companyName || "Company"}
-                    </p>
-                  </div>
-                </div>
-
-                <p className="text-sm text-gray-600 sm:w-52">
-                  {fmtDate(start)}, {fmtTime(start)}
-                </p>
-
-                <div className="flex items-center gap-2 sm:w-52 sm:justify-end">
-                  <Badge className={typeStyle[iv.mode]}>
-                    {typeLabel[iv.mode]}
-                  </Badge>
-
-                  <Badge className={info.style}>
-                    {info.label}
-                  </Badge>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <Section
+        title="Interview history"
+        items={history}
+        emptyText="Your completed and cancelled interviews will appear here."
+        now={now}
+        onJoin={join}
+      />
     </div>
   );
 }
