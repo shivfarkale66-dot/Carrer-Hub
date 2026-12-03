@@ -135,7 +135,9 @@ export default function Navbar() {
   };
 
   const linkClass = (route) =>
-    `group relative block px-3 xl:px-5 py-1 rounded-xl transition-colors duration-300 ${
+    `group relative block py-1 rounded-xl transition-colors duration-300 ${
+      isAdmin ? "px-2 xl:px-3" : "px-3 xl:px-5"
+    } ${
       isActive(route, pathname) ? T.active : T.link
     }`;
 
@@ -157,7 +159,11 @@ export default function Navbar() {
           </Link>
 
           {/* Laptop menu: icon + name */}
-          <ul className="hidden lg:flex flex-1 items-center justify-center gap-4 xl:gap-10 font-medium whitespace-nowrap">
+          <ul
+            className={`hidden lg:flex flex-1 min-w-0 items-center justify-center mx-4 font-medium whitespace-nowrap ${
+              isAdmin ? "gap-0 xl:gap-2" : "gap-4 xl:gap-10"
+            }`}
+          >
             {menu.map(([text, to, Icon]) => (
               <li key={text}>
                 <Link to={to} className={linkClass(to)}>
@@ -202,7 +208,7 @@ export default function Navbar() {
                     </button>
                     <button
                       onClick={handleLogout}
-                      className={`hidden lg:flex items-center gap-2 ${T.btn} px-7 py-3 rounded-full transition-all duration-300`}
+                      className={`hidden lg:flex items-center gap-2 ${T.btn} px-5 py-2.5 rounded-full transition-all duration-300`}
                     >
                       <LogOut size={18} />
                       Logout
