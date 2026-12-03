@@ -1,11 +1,17 @@
-// Put this file in: src/Navbar.jsx   (replaces your file; the old commented copies are removed)
+// Put this file in: src/Navbar.jsx   (replaces your old Navbar.jsx)
 //
-// Job seekers and visitors:  logo, Home, Find Jobs, Companies, Help  + notification bell + profile
-//   Dashboard, Messages, Contact, Settings and Logout are now on the Profile page (left side).
-// Admin (recruiter):  logo, Interviews, Live, Applications, Jobs  + notification bell + Admin badge + Logout
-//   (the admin has the bell too now, so the notification for a new application etc. is visible)
+// Phone (LinkedIn style):
+//   top    -> logo, Messages icon, Profile circle
+//   bottom -> Home, Find Jobs, Companies, Notifications, Help (icons + names)
+// Admin (recruiter) phone: top -> logo, bell, Admin badge, Messages, Logout
+//                          bottom -> Interviews, Live, Applications, Jobs, Contact
+// Desktop: same as before (menu in the top bar)
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Home, Briefcase, Building2, Bell, HelpCircle,
+  MessageCircle, LogOut, Calendar, Radio, FileText, Mail,
+} from "lucide-react";
 import logo from "./assets/careerhub-icon.png";
 import NotificationBell from "./NotificationBell.jsx";
 
@@ -43,7 +49,7 @@ const THEMES = {
 const T = THEMES[THEME];
 const ACCENT_TEXT = THEME === "blue" ? "text-[#5FA8FF]" : "text-[#FF8A00]";
 
-// Menu items: [text, route]
+// Desktop menu items: [text, route]
 // Visitors and job seekers
 const publicMenu = [
   ["Home", "/"],
@@ -62,6 +68,30 @@ const adminMenu = [
   ["Contact", "/admin/contact"],
 ];
 
+// Phone bottom bar items: [text, route, icon]
+const visitorBottom = [
+  ["Home", "/", Home],
+  ["Find Jobs", "/jobs", Briefcase],
+  ["Companies", "/companies", Building2],
+  ["Help", "/help", HelpCircle],
+];
+
+const userBottom = [
+  ["Home", "/", Home],
+  ["Find Jobs", "/jobs", Briefcase],
+  ["Companies", "/companies", Building2],
+  ["Notifications", "/notifications", Bell],
+  ["Help", "/help", HelpCircle],
+];
+
+const adminBottom = [
+  ["Interviews", "/admin", Calendar],
+  ["Live", "/admin/live", Radio],
+  ["Applications", "/admin/applications", FileText],
+  ["Jobs", "/admin/jobs", Briefcase],
+  ["Contact", "/admin/contact", Mail],
+];
+
 // Routes that should highlight a menu item
 const isActive = (route, path) =>
   route === "/" ? path === "/" : path === route || (route === "/jobs" && path === "/search");
@@ -75,15 +105,15 @@ function getLoggedInUser() {
   }
 }
 
-// One navbar used on every page (always the floating pill).
+// One navbar used on every page (floating pill on top + bottom bar on phone).
 export default function Navbar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [user, setUser] = useState(getLoggedInUser());
-  const [open, setOpen] = useState(false); // phone menu
 
   const isAdmin = user?.role === "ADMIN";
   const menu = isAdmin ? adminMenu : user ? [...publicMenu, ["Messages", "/messages"]] : publicMenu;
+  const bottom = isAdmin ? adminBottom : user ? userBottom : visitorBottom;
   const initial = (user?.fullName || user?.name || "U").trim().charAt(0).toUpperCase();
 
   // Login/logout ke baad navbar apne aap update ho
@@ -98,17 +128,11 @@ export default function Navbar() {
     };
   }, [pathname]);
 
-  // close the phone menu when the page changes
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
   const handleLogout = () => {
     localStorage.removeItem("loggedInUser");
     localStorage.removeItem("token"); localStorage.removeItem("applications"); localStorage.removeItem("savedJobs");
     window.dispatchEvent(new Event("auth-change"));
     setUser(null);
-    setOpen(false);
     navigate("/");
   };
 
@@ -151,15 +175,36 @@ export default function Navbar() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-4 xl:gap-5 whitespace-nowrap">
             {user ? (
               <>
-                {/* Bell: job seekers AND admin */}
-                <NotificationBell />
+                {/* Bell: admin always; job seeker only on desktop (phone has it in the bottom bar) */}
+                <div className={isAdmin ? "" : "hidden lg:block"}>
+                  <NotificationBell />
+                </div>
+
+                {/* Messages icon (phone only, desktop has it in the menu) */}
+                <Link
+                  to={isAdmin ? "/admin/messages" : "/messages"}
+                  aria-label="Messages"
+                  className="lg:hidden grid h-10 w-10 place-items-center"
+                >
+                  <MessageCircle size={24} />
+                </Link>
 
                 {isAdmin ? (
                   <>
                     <span className={`hidden sm:block rounded-full border border-current px-3 py-1 text-xs font-semibold ${T.signupActive}`}>
                       Admin
                     </span>
-                    <button onClick={handleLogout} className={`${T.btn} px-5 sm:px-9 py-2.5 sm:py-3 rounded-full transition-all duration-300`}>
+                    <button
+                      onClick={handleLogout}
+                      aria-label="Logout"
+                      className="lg:hidden grid h-10 w-10 place-items-center text-red-400"
+                    >
+                      <LogOut size={22} />
+                    </button>
+                    <button
+                      onClick={handleLogout}
+                      className={`hidden lg:block ${T.btn} px-9 py-3 rounded-full transition-all duration-300`}
+                    >
                       Logout
                     </button>
                   </>
@@ -168,7 +213,7 @@ export default function Navbar() {
                   <Link
                     to="/profile"
                     aria-label="Profile"
-                    className="relative hidden h-12 w-12 shrink-0 place-items-center rounded-full bg-slate-400 text-lg font-bold text-white sm:grid transition-transform duration-300 hover:scale-110"
+                    className="relative grid h-10 w-10 sm:h-12 sm:w-12 shrink-0 place-items-center rounded-full bg-slate-400 text-lg font-bold text-white transition-transform duration-300 hover:scale-110"
                   >
                     {user.photo ? (
                       <img src={user.photo} alt="Profile" className="h-full w-full rounded-full object-cover" />
@@ -183,7 +228,7 @@ export default function Navbar() {
               <>
                 <Link
                   to="/signup"
-                  className={`hidden sm:block font-medium transition-colors ${pathname === "/signup" ? T.signupActive : T.signup}`}
+                  className={`font-medium transition-colors ${pathname === "/signup" ? T.signupActive : T.signup}`}
                 >
                   Sign Up
                 </Link>
@@ -197,67 +242,27 @@ export default function Navbar() {
                 />
               </>
             )}
-
-            {/* Phone menu button */}
-            <button
-              onClick={() => setOpen(!open)}
-              aria-label="Menu"
-              className={`lg:hidden w-11 h-11 rounded-lg border text-xl ${T.mobileBtn}`}
-            >
-              {open ? "✕" : "☰"}
-            </button>
           </div>
-
-          {/* Phone menu (slide animation) */}
-          <ul
-            className={`lg:hidden absolute left-0 right-0 top-full mt-2 overflow-y-auto rounded-2xl border px-6 font-medium transition-all duration-300 ${T.mobileBox} ${
-              open ? "max-h-[70vh] py-4 opacity-100" : "max-h-0 border-transparent py-0 opacity-0"
-            }`}
-          >
-            {menu.map(([text, to]) => (
-              <li key={text}>
-                <Link
-                  to={to}
-                  onClick={() => setOpen(false)}
-                  className={`block py-3 ${isActive(to, pathname) ? ACCENT_TEXT : ""}`}
-                >
-                  {text}
-                </Link>
-              </li>
-            ))}
-
-            {/* Job seeker: the profile circle is hidden on a phone, so there is a link here */}
-            {user && !isAdmin && (
-              <li>
-                <Link
-                  to="/profile"
-                  onClick={() => setOpen(false)}
-                  className={`block py-3 ${pathname === "/profile" ? ACCENT_TEXT : ""}`}
-                >
-                  Profile
-                </Link>
-              </li>
-            )}
-
-            {!user && (
-              <li>
-                <Link to="/signup" onClick={() => setOpen(false)} className="block py-3">
-                  Sign Up
-                </Link>
-              </li>
-            )}
-
-            {/* Admin has no Profile page, so Logout stays here */}
-            {isAdmin && (
-              <li>
-                <button onClick={handleLogout} className="block w-full py-3 text-left text-red-400">
-                  Logout
-                </button>
-              </li>
-            )}
-          </ul>
         </nav>
       </header>
+
+      {/* Phone bottom bar (LinkedIn style) */}
+      <nav
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-50 flex justify-around border-t pb-[env(safe-area-inset-bottom)] ${T.mobileBox}`}
+      >
+        {bottom.map(([text, to, Icon]) => (
+          <Link
+            key={text}
+            to={to}
+            className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] ${
+              isActive(to, pathname) ? ACCENT_TEXT : `${T.text} opacity-70`
+            }`}
+          >
+            <Icon size={22} />
+            <span>{text}</span>
+          </Link>
+        ))}
+      </nav>
     </>
   );
 }
