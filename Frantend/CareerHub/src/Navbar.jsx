@@ -135,7 +135,7 @@ export default function Navbar() {
   };
 
   const linkClass = (route) =>
-    `group relative px-3 py-1.5 rounded-md transition-colors duration-300 ${
+    `group relative px-3 xl:px-5 py-1.5 rounded-md transition-colors duration-300 ${
       isActive(route, pathname) ? T.active : T.link
     }`;
 
@@ -157,16 +157,16 @@ export default function Navbar() {
           </Link>
 
           {/* Laptop menu: icon + name */}
-          <ul className="hidden lg:flex items-center gap-1 xl:gap-3 font-medium whitespace-nowrap">
+          <ul className="hidden lg:flex flex-1 items-center justify-center gap-4 xl:gap-10 font-medium whitespace-nowrap">
             {menu.map(([text, to, Icon]) => (
               <li key={text}>
                 <Link to={to} className={linkClass(to)}>
-                  <span className="flex flex-col items-center gap-0.5 text-xs">
-                    <Icon size={20} />
+                  <span className="flex flex-col items-center gap-1 text-xs xl:text-sm">
+                    <Icon size={22} />
                     {text}
                   </span>
                   {!isActive(to, pathname) && (
-                    <span className={`absolute bottom-0 left-3 h-[2px] w-0 transition-all duration-300 group-hover:w-[calc(100%-1.5rem)] ${T.underline}`} />
+                    <span className={`absolute bottom-0 left-1/2 h-[2px] w-0 -translate-x-1/2 transition-all duration-300 group-hover:w-3/5 ${T.underline}`} />
                   )}
                 </Link>
               </li>
