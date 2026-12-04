@@ -52,25 +52,25 @@ export default function Footer() {
         />
       ))}
 
-      <div className="relative mx-auto max-w-[1280px] px-6 pb-8 pt-20 lg:px-[80px]">
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.3fr]">
+      <div className="relative mx-auto max-w-[1280px] px-5 pb-6 pt-10 sm:px-6 sm:pb-8 sm:pt-20 lg:px-[80px]">
+        <div className="grid gap-6 sm:gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.3fr]">
           {/* Brand */}
           <div>
             <Link to="/" className="flex items-center gap-3">
               <span className="relative">
                 <span className="absolute -inset-4 rounded-full bg-[#FF8A00]/40 blur-xl" style={{ animation: "ft-glow 3s ease-in-out infinite" }} />
-                <img src={logo} alt="CareerHub" className="relative h-12 w-12 object-contain" />
+                <img src={logo} alt="CareerHub" className="relative h-9 w-9 sm:h-12 sm:w-12 object-contain" />
               </span>
-              <span className="text-3xl font-extrabold">
+              <span className="text-2xl sm:text-3xl font-extrabold">
                 Career<span className="text-[#FF8A00]">Hub</span>
               </span>
             </Link>
-            <p className="mt-2 text-xs tracking-[.2em] text-gray-400">WE RISE BY LIFTING OTHERS</p>
-            <p className="mt-5 max-w-[280px] text-sm leading-relaxed text-gray-400">
+            <p className="mt-2 text-[10px] sm:text-xs tracking-[.2em] text-gray-400">WE RISE BY LIFTING OTHERS</p>
+            <p className="mt-3 sm:mt-5 max-w-[280px] text-xs sm:text-sm leading-relaxed text-gray-400">
               India's job portal that connects talent with the right opportunity — faster, simpler, better.
             </p>
 
-            <div className="mt-6 flex gap-3">
+            <div className="mt-4 sm:mt-6 flex gap-3">
               {socials.map(([icon, href, label]) => (
                 <a
                   key={label}
@@ -78,7 +78,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={label}
-                  className="grid h-10 w-10 place-items-center rounded-full border border-[#FF8A00]/60 text-lg text-[#FF8A00] transition-all duration-300 hover:-translate-y-1 hover:bg-[#FF8A00] hover:text-white hover:shadow-[0_8px_20px_#FF8A0066]"
+                  className="grid h-8 w-8 sm:h-10 sm:w-10 place-items-center rounded-full border border-[#FF8A00]/60 text-base sm:text-lg text-[#FF8A00] transition-all duration-300 hover:-translate-y-1 hover:bg-[#FF8A00] hover:text-white hover:shadow-[0_8px_20px_#FF8A0066]"
                 >
                   {icon}
                 </a>
@@ -88,7 +88,7 @@ export default function Footer() {
 
           {/* Link columns */}
           {columns.map((col) => (
-            <div key={col.title}>
+            <div key={col.title} className="hidden sm:block">
               <h4 className="text-[17px] font-bold">{col.title}</h4>
               <span className="mb-5 mt-2 block h-[3px] w-[34px] rounded bg-[#FF8A00]" />
               <ul className="space-y-3 text-[15px]">
@@ -106,7 +106,7 @@ export default function Footer() {
           ))}
 
           {/* Newsletter card */}
-          <form onSubmit={subscribe} className="rounded-2xl border border-white/10 bg-[#0d0d1f] p-6 shadow-[0_0_40px_rgba(255,138,0,.08)] sm:col-span-2 lg:col-span-1">
+          <form onSubmit={subscribe} className="rounded-2xl border border-white/10 bg-[#0d0d1f] p-4 sm:p-6 shadow-[0_0_40px_rgba(255,138,0,.08)] sm:col-span-2 lg:col-span-1">
             <h4 className="text-[17px] font-bold">Job Alerts</h4>
             <p className="mb-4 mt-1 text-xs text-gray-400">Get new jobs in your inbox</p>
             <input
@@ -127,7 +127,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-14 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-[13px] text-gray-500 sm:flex-row">
+        <div className="mt-8 sm:mt-14 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-4 sm:pt-6 text-xs sm:text-[13px] text-gray-500 sm:flex-row">
           <span>© {new Date().getFullYear()} CareerHub. All rights reserved.</span>
           <span>Made in India</span>
         </div>
