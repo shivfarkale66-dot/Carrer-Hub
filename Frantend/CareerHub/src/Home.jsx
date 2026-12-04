@@ -11,6 +11,7 @@ import {
   FaSearch, FaPaperPlane, FaComments, FaTrophy, FaRocket,
   FaMapMarkerAlt, FaArrowRight,
 } from "react-icons/fa";
+import heroImg from "./assets/hero-person.png";
 
 import Navbar from "./Navbar";
 import Footer from "./Footer";
@@ -164,7 +165,7 @@ export default function Home() {
                 Build<br />Your<br />Career<br />With CareerHub
               </p>
               {heroOk && (
-                <img src={HERO_IMG} alt="" onError={() => setHeroOk(false)} className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[95%] object-contain" />
+                <img src={heroImg} alt="" onError={() => setHeroOk(false)} className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[95%] object-contain" />
               )}
             </div>
           </section>
