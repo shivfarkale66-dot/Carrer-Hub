@@ -11,7 +11,7 @@ import {
   FaSearch, FaPaperPlane, FaComments, FaTrophy, FaRocket,
   FaMapMarkerAlt, FaArrowRight,
 } from "react-icons/fa";
-import heroImg from "./assets/hero-person.png";
+import heroImg from "./asssets/heroimg.png";
 
 import Navbar from "./Navbar";
 import Footer from "./Footer";
