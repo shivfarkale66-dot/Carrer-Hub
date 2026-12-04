@@ -275,6 +275,14 @@ function triggerDownload(dataUrl, name) {
 
 
 // ---- backend calls ----
+// The banner is saved on its own, right when it changes (it does not wait for "Save changes")
+async function saveBannerToServer(banner) {
+  const res = await authFetch("/api/profile/banner", { method: "PUT", body: JSON.stringify({ banner: banner || "" }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Could not save your banner.");
+  localStorage.setItem("bannerSynced", "1"); // from now on the server copy is the real one
+  return data;
+}
 
 async function saveToServer(f) {
 
@@ -486,6 +494,8 @@ export default function Profile() {
 
         photo: p.photo || "",
 
+        banner: p.banner || (localStorage.getItem("bannerSynced") ? "" : current.banner || ""),
+
         resumeName: p.resumeName || "",
 
         hasResume: !!p.hasResume,
@@ -510,6 +520,13 @@ export default function Profile() {
 
       window.dispatchEvent(new Event("auth-change"));
 
+          // banner saved before only in this browser: send it to the server once
+      if (p.banner) localStorage.setItem("bannerSynced", "1");
+      if (!p.banner && current.banner && !localStorage.getItem("bannerSynced")) {
+        saveBannerToServer(current.banner).catch(() => {
+          /* try again next time */
+        });
+      }
     };
 
 
@@ -724,7 +741,11 @@ export default function Profile() {
 
     try {
 
-      persist({ banner: await resizeBanner(file) });
+      const banner = await resizeBanner(file);
+      persist({ banner }); // shows at once
+      saveBannerToServer(banner).catch((err) => {
+        setFileError(err.message || "Banner is saved on this device only. Check your internet and try again.");
+      });
 
     } catch {
 
@@ -950,7 +971,7 @@ export default function Profile() {
 
       {/* phones and tablets: a row of buttons above the page */}
 
-      <nav aria-label="My account" className="lg:hidden flex gap-2 overflow-x-auto pb-1">
+      <nav aria-label="My account" className="hidden">
 
         {accountLinks.map((l) => (
 
@@ -994,7 +1015,7 @@ export default function Profile() {
 
       {/* computer: card on the left side, it stays in view while you scroll */}
 
-      <aside className="hidden lg:block">
+      <aside className="order-last lg:order-none">
 
         <nav aria-label="My account" className="sticky top-28 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
 
@@ -1414,7 +1435,7 @@ export default function Profile() {
 
       <main className="flex-1 py-8 px-4 md:px-12 lg:px-16">
 
-        <div className="max-w-7xl mx-auto space-y-5 lg:space-y-0 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6 lg:items-start">
+        <div className="max-w-7xl mx-auto flex flex-col gap-5 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6 lg:items-start">
 
           {accountMenu}
 
@@ -1426,7 +1447,7 @@ export default function Profile() {
 
           <div
 
-            className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 via-blue-100 to-indigo-100 p-6 md:p-8"
+            className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 via-blue-100 to-indigo-100 p-4 sm:p-6 md:p-8"
 
             style={user.banner ? { backgroundImage: `url(${user.banner})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
 
@@ -1470,7 +1491,10 @@ export default function Profile() {
 
                 type="button"
 
-                onClick={() => persist({ banner: "" })}
+                onClick={() => {
+                  persist({ banner: "" });
+                  saveBannerToServer("").catch(() => {});
+                }}
 
                 className="absolute right-4 top-14 z-10 px-3 h-7 rounded-full bg-white/90 shadow text-xs text-slate-600 hover:text-red-500 transition"
 
@@ -1482,11 +1506,11 @@ export default function Profile() {
 
             )}
 
-            <div className="relative flex flex-col md:flex-row md:items-center gap-6">
+            <div className="relative flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
 
               {/* Avatar with camera button */}
 
-              <div className="relative w-36 h-36 shrink-0">
+              <div className="relative w-24 h-24 sm:w-36 sm:h-36 shrink-0">
 
                 <input ref={fileRef} type="file" accept="image/*" onChange={handlePhoto} className="hidden" />
 
@@ -1534,7 +1558,7 @@ export default function Profile() {
 
               <div className="min-w-0">
 
-                <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2 break-words">
+                <h1 className="text-2xl md:text-3xl font-bold text-slate-900 flex items-center gap-2 break-words">
 
                   {user.fullName}
 
@@ -1568,13 +1592,37 @@ export default function Profile() {
 
 
 
+            {/* phone: buttons in a row like LinkedIn */}
+            <div className="relative mt-4 flex flex-wrap gap-2 md:hidden">
+              <button
+                type="button"
+                onClick={() => { setActiveTab("Personal Info"); setEditing(true); }}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-[#2563EB] px-4 text-sm font-semibold text-white"
+              >
+                <Icon d={icons.edit} className="w-4 h-4" /> Edit Profile
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActiveTab("Resume"); setEditing(false); }}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-[#2563EB] bg-white px-4 text-sm font-semibold text-[#2563EB]"
+              >
+                <Icon d={icons.file} className="w-4 h-4" /> Resume
+              </button>
+              <Link
+                to="/dashboard"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[#2563EB] bg-white px-4 text-sm font-semibold text-[#2563EB]"
+              >
+                Open my dashboard
+              </Link>
+            </div>
+
             <button
 
               type="button"
 
               onClick={() => { setActiveTab("Personal Info"); setEditing(true); }}
 
-              className="absolute right-5 bottom-5 inline-flex items-center gap-2 px-4 h-10 rounded-full bg-white shadow text-sm font-semibold text-slate-800 hover:bg-blue-50 transition"
+              className="hidden md:inline-flex absolute right-5 bottom-5 items-center gap-2 px-4 h-10 rounded-full bg-white shadow text-sm font-semibold text-slate-800 hover:bg-blue-50 transition"
 
             >
 

@@ -34,6 +34,8 @@ public class ProfileController {
 
     public record ResumeRequest(String name, String data) {}
 
+    public record BannerRequest(String banner) {}
+
     public record ResumeResponse(String name, String data) {}
 
     public record ProfileResponse(
@@ -51,11 +53,13 @@ public class ProfileController {
             String education,
             String experience,
             String photo,
+            String banner,
             String resumeName,
             boolean hasResume,
             LocalDateTime updatedAt) {}
 
     private static final int MAX_PHOTO = 600_000;     // characters of the data URL
+    private static final int MAX_BANNER = 900_000;    // banner is cropped to 1200x300 by the page
     private static final int MAX_RESUME = 1_600_000;  // about 1 MB file as a data URL
 
     private final UserRepository users;
@@ -112,7 +116,7 @@ public class ProfileController {
     private static ProfileResponse toResponse(User user, UserProfile p) {
         if (p == null) {
             return new ProfileResponse(false, user.getId(), user.getFullName(), user.getGmail(),
-                    null, null, null, null, null, null, null, null, null, null, null, false, null);
+                    null, null, null, null, null, null, null, null, null, null, null, null, false, null);
         }
         boolean hasResume = !blank(p.getResumeName());
         return new ProfileResponse(
@@ -130,6 +134,7 @@ public class ProfileController {
                 p.getEducation(),
                 p.getExperience(),
                 p.getPhoto(),
+                p.getBanner(),
                 p.getResumeName(),
                 hasResume,
                 p.getUpdatedAt());
@@ -189,6 +194,24 @@ public class ProfileController {
         p.setEducation(clean(r.education()));
         p.setExperience(clean(r.experience()));
         p.setPhoto(clean(r.photo()));
+        profiles.save(p);
+
+        return ResponseEntity.ok(toResponse(user, p));
+    }
+
+    // PUT /api/profile/banner   body: { "banner": "data:image/jpeg;base64,..." }  (empty string removes it)
+    @PutMapping("/api/profile/banner")
+    public ResponseEntity<?> saveBanner(@RequestBody BannerRequest r, Authentication auth) {
+        User user = me(auth).orElse(null);
+        if (user == null) return msg(HttpStatus.UNAUTHORIZED, "Please login again.");
+
+        if (!blank(r.banner())
+                && (!r.banner().startsWith("data:image/") || r.banner().length() > MAX_BANNER)) {
+            return msg(HttpStatus.BAD_REQUEST, "The banner must be a small image.");
+        }
+
+        UserProfile p = profileFor(user);
+        p.setBanner(clean(r.banner()));
         profiles.save(p);
 
         return ResponseEntity.ok(toResponse(user, p));

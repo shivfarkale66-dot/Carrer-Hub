@@ -52,6 +52,10 @@ public class UserProfile {
     @Column(columnDefinition = "LONGTEXT")
     private String photo;
 
+    // wide banner picture saved as a data URL (the page crops it to 1200x300 first)
+    @Column(columnDefinition = "LONGTEXT")
+    private String banner;
+
     // only the file name is here, the file itself is in UserResume
     private String resumeName;
 
@@ -88,6 +92,8 @@ public class UserProfile {
     public void setExperience(String experience) { this.experience = experience; }
     public String getPhoto() { return photo; }
     public void setPhoto(String photo) { this.photo = photo; }
+    public String getBanner() { return banner; }
+    public void setBanner(String banner) { this.banner = banner; }
     public String getResumeName() { return resumeName; }
     public void setResumeName(String resumeName) { this.resumeName = resumeName; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
