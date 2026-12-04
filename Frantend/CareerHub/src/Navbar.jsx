@@ -112,6 +112,9 @@ export default function Navbar() {
   const isAdmin = user?.role === "ADMIN";
   const menu = isAdmin ? adminMenu : user ? userMenu : publicMenu;
   const bottom = isAdmin ? adminBottom : user ? userBottom : visitorBottom;
+  // pages of the bottom bar, in order (used for swiping left / right on a phone)
+  const tabRoutes = bottom.filter((item) => item !== "bell").map((item) => item[1]);
+  const tabKey = tabRoutes.join("|");
   const initial = (user?.fullName || user?.name || "U").trim().charAt(0).toUpperCase();
 
   // Login/logout ke baad navbar apne aap update ho
@@ -125,6 +128,55 @@ export default function Navbar() {
       window.removeEventListener("auth-change", sync);
     };
   }, [pathname]);
+
+  // Phone: swipe left = next page of the bottom bar, swipe right = previous page
+  useEffect(() => {
+    if (isDesktop) return;
+    const index = tabKey.split("|").indexOf(pathname);
+    if (index === -1) return;
+    const routes = tabKey.split("|");
+
+    let startX = 0;
+    let startY = 0;
+    let armed = false;
+
+    // do not swipe inside text boxes, sliders or anything that scrolls sideways (tables, tabs, chips)
+    const blocked = (node) => {
+      for (let el = node; el && el !== document.body; el = el.parentElement) {
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable) return true;
+        if (el.dataset && el.dataset.noSwipe !== undefined) return true;
+        const overflowX = getComputedStyle(el).overflowX;
+        if ((overflowX === "auto" || overflowX === "scroll") && el.scrollWidth > el.clientWidth) return true;
+      }
+      return false;
+    };
+
+    const onStart = (e) => {
+      const t = e.touches[0];
+      // ignore the screen edges (the phone uses them for its own back gesture)
+      armed = e.touches.length === 1 && t.clientX > 24 && t.clientX < window.innerWidth - 24 && !blocked(e.target);
+      startX = t.clientX;
+      startY = t.clientY;
+    };
+
+    const onEnd = (e) => {
+      if (!armed) return;
+      armed = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const next = index + (dx < 0 ? 1 : -1);
+      if (next >= 0 && next < routes.length) navigate(routes[next]);
+    };
+
+    document.addEventListener("touchstart", onStart, { passive: true });
+    document.addEventListener("touchend", onEnd, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", onStart);
+      document.removeEventListener("touchend", onEnd);
+    };
+  }, [isDesktop, pathname, tabKey, navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem("loggedInUser");
@@ -260,7 +312,7 @@ export default function Navbar() {
           item === "bell" ? (
             <div
               key="bell"
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] ${T.text}`}
+              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] ${T.text}`}
             >
               <NotificationBell placeUp />
               <span className="opacity-70">Notifications</span>

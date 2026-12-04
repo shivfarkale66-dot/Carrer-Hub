@@ -127,13 +127,15 @@ export default function NotificationBell({ placeUp = false }) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="relative grid h-10 w-10 place-items-center rounded-full transition-transform duration-300 hover:scale-110"
+        className={`relative grid place-items-center ${
+          placeUp ? "h-[22px] w-[22px]" : "h-10 w-10 rounded-full transition-transform duration-300 hover:scale-110"
+        }`}
         aria-label="Notifications"
       >
-        <Bell size={24} />
+        <Bell size={placeUp ? 22 : 24} />
 
         {unread > 0 && (
-          <span className="absolute right-0 top-0 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+          <span className={`absolute grid ${placeUp ? "-right-2 -top-2" : "right-0 top-0"} min-h-[18px] min-w-[18px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white`}>
             {unread > 9 ? "9+" : unread}
           </span>
         )}
