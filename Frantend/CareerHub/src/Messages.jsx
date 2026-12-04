@@ -75,8 +75,12 @@ export default function Messages() {
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState(wanted);
+  const [mobileChat, setMobileChat] = useState(Boolean(wanted)); // phone: chat list OR open chat
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
+  const [companies, setCompanies] = useState([]); // every company, so the search can find them too
+  const [pickedId, setPickedId] = useState(null); // company chosen from the search results
+  const includeId = pickedId || wanted;
   const [error, setError] = useState("");
   const [typingId, setTypingId] = useState(null);
   const [sending, setSending] = useState(false);
@@ -91,11 +95,21 @@ export default function Messages() {
     window.scrollTo(0, 0);
   }, []);
 
+  // All companies (for the search box)
+  useEffect(() => {
+    if (!user) return;
+    authJson("/api/companies")
+      .then((list) => setCompanies(Array.isArray(list) ? list : []))
+      .catch(() => {
+        /* the search then only shows the chats you already have */
+      });
+  }, [user]);
+
   // Load the conversations from the database
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    authJson(`/api/chats${wanted ? `?include=${wanted}` : ""}`)
+    authJson(`/api/chats${includeId ? `?include=${includeId}` : ""}`)
       .then((list) => {
         if (!alive) return;
         const mapped = (list || []).map(toChat);
@@ -107,7 +121,7 @@ export default function Messages() {
     return () => {
       alive = false;
     };
-  }, [user, wanted]);
+  }, [user, includeId]);
 
   // Near real time: every 5 seconds look for new messages (for example an answer from the recruiter)
   useEffect(() => {
@@ -116,7 +130,7 @@ export default function Messages() {
     const timer = setInterval(async () => {
       if (document.hidden || typingId || sending) return;
       try {
-        const list = await authJson(`/api/chats${wanted ? `?include=${wanted}` : ""}`);
+        const list = await authJson(`/api/chats${includeId ? `?include=${includeId}` : ""}`);
         const mapped = (list || []).map(toChat);
         setChats((current) => (signature(current) === signature(mapped) ? current : mapped));
       } catch {
@@ -124,7 +138,7 @@ export default function Messages() {
       }
     }, 5000);
     return () => clearInterval(timer);
-  }, [user, wanted, typingId, sending]);
+  }, [user, includeId, typingId, sending]);
 
   useEffect(() => {
     const box = messagesRef.current;
@@ -239,6 +253,20 @@ export default function Messages() {
   const visibleChats = chats.filter((chat) =>
     chat.name.toLowerCase().includes(search.toLowerCase())
   );
+  // companies you have no chat with yet, found by the search
+  const searchText = search.trim().toLowerCase();
+  const otherCompanies = searchText
+    ? companies.filter(
+        (c) => c.name.toLowerCase().includes(searchText) && !chats.some((chat) => chat.id === c.id)
+      )
+    : [];
+  const startChat = (company) => {
+    setPickedId(company.id);
+    setActiveId(company.id);
+    setMobileChat(true);
+    setSearch("");
+    setError("");
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50 text-gray-800">
@@ -258,7 +286,7 @@ export default function Messages() {
           <div className="grid lg:grid-cols-[320px_1fr] gap-5">
 
             {/* Chat Sidebar */}
-            <aside className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <aside className={`bg-white rounded-xl border border-gray-200 overflow-hidden lg:block ${mobileChat ? "hidden" : "block"}`}>
 
               <div className="p-5 border-b">
                 <h2 className="text-xl font-semibold mb-4">
@@ -269,7 +297,7 @@ export default function Messages() {
                   type="text"
                   name="chat-search"
                   autoComplete="off"
-                  placeholder="Search messages..."
+                  placeholder="Search chats or companies..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-orange-500"
@@ -290,7 +318,7 @@ export default function Messages() {
                   </p>
                 )}
 
-                {!loading && chats.length > 0 && visibleChats.length === 0 && (
+                {!loading && chats.length > 0 && visibleChats.length === 0 && otherCompanies.length === 0 && (
                   <p className="p-5 text-gray-500 text-sm">
                     No chats found.
                   </p>
@@ -305,6 +333,7 @@ export default function Messages() {
                       key={chat.id}
                       onClick={() => {
                         setActiveId(chat.id);
+                        setMobileChat(true);
                         setError("");
                       }}
                       className={`w-full flex items-center gap-3 p-4 text-left border-b hover:bg-orange-50 transition ${
@@ -341,16 +370,53 @@ export default function Messages() {
                   );
                 })}
 
+                {otherCompanies.length > 0 && (
+                  <>
+                    <p className="px-4 pt-4 pb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                      Other companies
+                    </p>
+                    {otherCompanies.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => startChat(c)}
+                        className="w-full flex items-center gap-3 p-4 text-left border-b hover:bg-orange-50 transition"
+                      >
+                        <div
+                          className={`${COLORS[c.id % COLORS.length]} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg`}
+                        >
+                          {c.name[0]}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold truncate">{c.name}</h3>
+                          <p className="text-sm text-gray-500 truncate">
+                            {c.city ? `${c.city} \u2022 ` : ""}Tap to start a chat
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </>
+                )}
+
               </div>
             </aside>
 
             {/* Chat Window */}
-            <section className="bg-white rounded-xl border border-gray-200 flex flex-col h-[600px]">
+            <section className={`bg-white rounded-xl border border-gray-200 flex-col h-[75vh] lg:h-[600px] lg:flex ${mobileChat ? "flex" : "hidden"}`}>
 
               {active ? (
                 <>
                   {/* Header */}
                   <div className="p-5 border-b flex items-center gap-3">
+
+                    <button
+                      type="button"
+                      onClick={() => setMobileChat(false)}
+                      aria-label="Back to chats"
+                      className="lg:hidden grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gray-200 text-lg text-gray-700"
+                    >
+                      &larr;
+                    </button>
 
                     <div
                       className={`${active.color} w-11 h-11 rounded-full flex items-center justify-center text-white font-bold`}

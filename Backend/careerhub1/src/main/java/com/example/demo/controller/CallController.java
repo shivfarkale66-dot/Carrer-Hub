@@ -34,6 +34,11 @@ public class CallController {
 
     public record SignalMessage(long id, String from, String type, String sid, String to, String data) {}
 
+    public record ChatRequest(String text) {}
+
+    // one line of the chat inside the call (from = "recruiter" or "candidate", at = time in ms)
+    public record ChatLine(long id, String from, String name, String text, long at) {}
+
     public record CallInfo(
             Long id,
             String role,            // "recruiter" or "candidate"
@@ -60,6 +65,8 @@ public class CallController {
 
     private static final class Room {
         private final AtomicLong seq = new AtomicLong();
+        private final AtomicLong chatSeq = new AtomicLong();
+        private final List<ChatLine> chat = new ArrayList<>();
         private final List<SignalMessage> messages = new ArrayList<>();
         private volatile long touched = System.currentTimeMillis();
     }
@@ -67,6 +74,8 @@ public class CallController {
     private static final List<String> TYPES = List.of("join", "offer", "answer", "candidate", "leave");
     private static final int MAX_DATA = 30_000;
     private static final int MAX_MESSAGES = 600;
+    private static final int MAX_CHAT_TEXT = 500;
+    private static final int MAX_CHAT_LINES = 300;
     private static final DateTimeFormatter WHEN =
             DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH);
 
@@ -195,6 +204,48 @@ public class CallController {
                     .filter(m -> m.id() > after && !m.from().equals(a.role()))
                     .toList();
             return ResponseEntity.ok(out);
+        }
+    }
+
+    // ---------- chat inside the call (kept in memory, like the signalling) ----------
+
+    // POST /api/interviews/5/call/chat   { "text": "Hello" }
+    @PostMapping("/chat")
+    public ResponseEntity<?> sendChat(@PathVariable Long id, @RequestBody ChatRequest r, Authentication auth) {
+        Access a = access(id, auth);
+        if (a.interview().getStatus() == Interview.Status.CANCELLED) {
+            throw new CallException(HttpStatus.CONFLICT, "This interview was cancelled.");
+        }
+        String text = r.text() == null ? "" : r.text().trim();
+        if (text.isEmpty()) throw new CallException(HttpStatus.BAD_REQUEST, "Please write a message.");
+        if (text.length() > MAX_CHAT_TEXT) {
+            throw new CallException(HttpStatus.BAD_REQUEST,
+                    "Message is too long (maximum " + MAX_CHAT_TEXT + " characters).");
+        }
+        String name = "recruiter".equals(a.role()) ? "Interviewer" : a.interview().getUser().getFullName();
+
+        Room room = room(id);
+        ChatLine line;
+        synchronized (room) {
+            line = new ChatLine(room.chatSeq.incrementAndGet(), a.role(), name, text, System.currentTimeMillis());
+            if (room.chat.size() >= MAX_CHAT_LINES) room.chat.subList(0, 50).clear();
+            room.chat.add(line);
+            room.touched = System.currentTimeMillis();
+        }
+        return ResponseEntity.ok(line);
+    }
+
+    // GET /api/interviews/5/call/chat?after=7  -> chat lines newer than 7 (the sender's own lines too)
+    @GetMapping("/chat")
+    public ResponseEntity<?> readChat(@PathVariable Long id,
+                                      @RequestParam(defaultValue = "0") long after,
+                                      Authentication auth) {
+        access(id, auth);
+        Room room = rooms.get(id);
+        if (room == null) return ResponseEntity.ok(List.of());
+        synchronized (room) {
+            room.touched = System.currentTimeMillis();
+            return ResponseEntity.ok(room.chat.stream().filter(l -> l.id() > after).toList());
         }
     }
 }

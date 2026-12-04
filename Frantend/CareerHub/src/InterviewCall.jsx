@@ -25,17 +25,17 @@ const clock = (s) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
 const CHIPS = {
-  starting: ["Starting", "bg-slate-500/20 text-slate-200 border-slate-400/40"],
-  waiting: ["Waiting", "bg-orange-500/20 text-orange-200 border-orange-400/40"],
-  connecting: ["Connecting", "bg-blue-500/20 text-blue-200 border-blue-400/40"],
-  connected: ["In Progress", "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"],
+  starting: ["Starting", "bg-slate-500/20 text-slate-700 border-slate-300"],
+  waiting: ["Waiting", "bg-orange-500/20 text-orange-800 border-orange-300"],
+  connecting: ["Connecting", "bg-blue-500/20 text-blue-800 border-blue-300"],
+  connected: ["In Progress", "bg-emerald-500/20 text-emerald-800 border-emerald-300"],
 };
 
 // One video box (like the Interviewer / Candidate boxes in the reference design)
 function Tile({ label, name, videoRef, muted, showVideo, mirror, badge }) {
   const initial = (name || label || "?").trim()[0]?.toUpperCase() || "?";
   return (
-    <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-[#0B0D1A]">
+    <div className="relative aspect-video overflow-hidden rounded-2xl border border-gray-200 bg-white">
       <video
         ref={videoRef}
         autoPlay
@@ -62,8 +62,8 @@ function Tile({ label, name, videoRef, muted, showVideo, mirror, badge }) {
 
 function Screen({ title, children }) {
   return (
-    <div className="grid min-h-screen place-items-center bg-[#05060F] p-6 text-white">
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#0B0D1A] p-8 text-center">
+    <div className="grid min-h-screen place-items-center bg-gray-50 p-6 text-gray-900">
+      <div className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 text-center">
         <h2 className="text-2xl font-bold">{title}</h2>
         {children}
       </div>
@@ -91,6 +91,15 @@ export default function InterviewCall() {
   const localRef = useRef(null);
   const remoteRef = useRef(null);
   const localStream = useRef(null);
+  // chat inside the call
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatLines, setChatLines] = useState([]);
+  const [chatText, setChatText] = useState("");
+  const [chatError, setChatError] = useState("");
+  const [unread, setUnread] = useState(0);
+  const chatOpenRef = useRef(false);
+  const lastChatId = useRef(0);
+  const chatEnd = useRef(null);
 
   // ---- who am I and can I join? ----
   const loadInfo = async () => {
@@ -415,6 +424,73 @@ export default function InterviewCall() {
     return () => clearInterval(t);
   }, [phase]);
 
+  // ---- chat: new lines every 1.5 seconds ----
+  useEffect(() => {
+    chatOpenRef.current = chatOpen;
+    if (chatOpen) setUnread(0);
+  }, [chatOpen]);
+
+  const addChatLines = (lines) => {
+    setChatLines((old) => {
+      const have = new Set(old.map((l) => l.id));
+      const fresh = lines.filter((l) => !have.has(l.id));
+      return fresh.length ? [...old, ...fresh].sort((a, b) => a.id - b.id) : old;
+    });
+  };
+
+  useEffect(() => {
+    if (!info || !info.canJoin) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const res = await authFetch(`/api/interviews/${id}/call/chat?after=${lastChatId.current}`);
+        if (!res.ok || stop) return;
+        const lines = await res.json();
+        if (!lines.length) return;
+        lastChatId.current = Math.max(lastChatId.current, ...lines.map((l) => l.id));
+        addChatLines(lines);
+        const fromOthers = lines.filter((l) => l.from !== info.role).length;
+        if (fromOthers && !chatOpenRef.current) setUnread((n) => n + fromOthers);
+      } catch {
+        /* the next check tries again */
+      }
+    };
+    tick();
+    const t = setInterval(tick, 1500);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, [info?.canJoin, info?.role, id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    chatEnd.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatLines, chatOpen]);
+
+  const sendChat = async (e) => {
+    e.preventDefault();
+    const text = chatText.trim();
+    if (!text) return;
+    setChatText("");
+    setChatError("");
+    try {
+      const res = await authFetch(`/api/interviews/${id}/call/chat`, {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setChatText(text);
+        setChatError(d.message || "Could not send the message.");
+      } else {
+        addChatLines([d]); // shows at once; the check above will not add it twice
+      }
+    } catch (err) {
+      setChatText(text);
+      setChatError(err.message || "Could not send the message.");
+    }
+  };
+
   const toggleMic = () => {
     const s = localStream.current;
     if (!s) return;
@@ -451,7 +527,7 @@ export default function InterviewCall() {
       <Screen title="Cannot open the call">
         <p className="mt-3 text-gray-400">{loadError}</p>
         <div className="mt-6 flex justify-center gap-3">
-          <Link to="/login" className="rounded-full border border-white/20 px-6 py-2 font-semibold">Login</Link>
+          <Link to="/login" className="rounded-full border border-gray-300 px-6 py-2 font-semibold">Login</Link>
           <Link to="/dashboard" className="rounded-full bg-[#FF8A00] px-6 py-2 font-semibold">Back</Link>
         </div>
       </Screen>
@@ -463,7 +539,7 @@ export default function InterviewCall() {
   if (!info.canJoin) {
     return (
       <Screen title="The call is not open">
-        <p className="mt-3 text-gray-300">
+        <p className="mt-3 text-gray-600">
           {info.jobTitle} at {info.companyName}
         </p>
         <p className="mt-3 text-gray-400">{info.reason}</p>
@@ -478,14 +554,14 @@ export default function InterviewCall() {
   if (problem) {
     return (
       <Screen title="Problem">
-        <p className="mt-3 text-gray-300">{problem.text}</p>
+        <p className="mt-3 text-gray-600">{problem.text}</p>
         <div className="mt-6 flex justify-center gap-3">
           {problem.retry && (
             <button onClick={retry} className="rounded-full bg-[#FF8A00] px-8 py-2 font-semibold">
               Try again
             </button>
           )}
-          <Link to={backTo} className="rounded-full border border-white/20 px-8 py-2 font-semibold">
+          <Link to={backTo} className="rounded-full border border-gray-300 px-8 py-2 font-semibold">
             Back
           </Link>
         </div>
@@ -513,8 +589,8 @@ export default function InterviewCall() {
   const round = "grid h-14 w-14 place-items-center rounded-full text-xl transition active:scale-95";
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#05060F] text-white">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
+    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-6 py-4">
         <div>
           <h1 className="text-xl font-bold">{info.jobTitle}</h1>
           <p className="text-sm text-gray-400">
@@ -523,12 +599,13 @@ export default function InterviewCall() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {phase === "connected" && <span className="font-mono text-sm text-gray-300">{clock(seconds)}</span>}
+          {phase === "connected" && <span className="font-mono text-sm text-gray-600">{clock(seconds)}</span>}
           <span className={`rounded-full border px-4 py-1 text-xs font-bold ${chip[1]}`}>{chip[0]}</span>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
+      <div className="flex flex-1 flex-col md:flex-row">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 p-4 md:p-8">
         {note && (
           <p className="mb-4 rounded-lg border border-yellow-400/30 bg-yellow-400/10 px-4 py-3 text-sm text-yellow-200">
             {note}
@@ -555,7 +632,7 @@ export default function InterviewCall() {
           />
         </div>
 
-        <div className="mt-6 text-center text-gray-300">
+        <div className="mt-6 text-center text-gray-600">
           {phase === "waiting" && (
             <p>
               {peerLeft ? "The other person left the call. They can join again. " : ""}
@@ -566,12 +643,60 @@ export default function InterviewCall() {
           {phase === "starting" && <p>Starting your camera and microphone...</p>}
         </div>
       </main>
-
-      <footer className="sticky bottom-0 flex items-center justify-center gap-4 border-t border-white/10 bg-[#05060F]/95 px-6 py-4">
+      {chatOpen && (
+        <aside className="fixed inset-x-0 bottom-0 top-1/3 z-40 flex flex-col rounded-t-2xl border border-gray-200 bg-white md:sticky md:inset-auto md:top-4 md:z-auto md:h-[calc(100vh-9rem)] md:w-80 md:shrink-0 md:self-start md:rounded-2xl md:mr-4 md:mt-8">
+          <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+            <p className="font-semibold">Chat</p>
+            <button
+              type="button"
+              onClick={() => setChatOpen(false)}
+              aria-label="Close chat"
+              className="grid h-8 w-8 place-items-center rounded-full hover:bg-gray-100"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+            {chatLines.length === 0 && (
+              <p className="pt-6 text-center text-sm text-gray-500">No messages yet. Say hello!</p>
+            )}
+            {chatLines.map((l) => {
+              const mine = l.from === info.role;
+              return (
+                <div key={l.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
+                  <span className="mb-0.5 text-[11px] text-gray-500">
+                    {mine ? "You" : l.name} •{" "}
+                    {new Date(l.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                  <p className={`max-w-[85%] break-words rounded-2xl px-3 py-2 text-sm ${mine ? "bg-[#2563EB]" : "bg-gray-100"}`}>
+                    {l.text}
+                  </p>
+                </div>
+              );
+            })}
+            <div ref={chatEnd} />
+          </div>
+          {chatError && <p className="px-4 pb-1 text-xs text-red-300">{chatError}</p>}
+          <form onSubmit={sendChat} className="flex gap-2 border-t border-white/10 p-3">
+            <input
+              value={chatText}
+              onChange={(e) => setChatText(e.target.value)}
+              maxLength={500}
+              placeholder="Type a message..."
+              className="min-w-0 flex-1 rounded-full bg-gray-100 px-4 py-2 text-sm outline-none placeholder:text-gray-500"
+            />
+            <button type="submit" className="rounded-full bg-[#FF8A00] px-4 text-sm font-semibold">
+              Send
+            </button>
+          </form>
+        </aside>
+      )}
+      </div>
+      <footer className="sticky bottom-0 flex items-center justify-center gap-4 border-t border-gray-200 bg-white/95 px-6 py-4">
         <button
           onClick={toggleMic}
           aria-label={micOn ? "Mute microphone" : "Unmute microphone"}
-          className={`${round} ${micOn ? "bg-white/10 hover:bg-white/20" : "bg-red-600"}`}
+          className={`${round} ${micOn ? "bg-gray-100 hover:bg-gray-200" : "bg-red-600"}`}
         >
           {micOn ? "🎤" : "🔇"}
         </button>
@@ -579,18 +704,30 @@ export default function InterviewCall() {
           onClick={toggleCam}
           disabled={!hasCamera}
           aria-label={camOn ? "Turn camera off" : "Turn camera on"}
-          className={`${round} ${camOn && hasCamera ? "bg-white/10 hover:bg-white/20" : "bg-red-600"} disabled:opacity-40`}
+          className={`${round} ${camOn && hasCamera ? "bg-gray-100 hover:bg-gray-200" : "bg-red-600"} disabled:opacity-40`}
         >
           {camOn && hasCamera ? "📷" : "🚫"}
         </button>
         {!hasCamera && info.mode !== "AUDIO" && (
           <button
             onClick={retry}
-            className="h-14 rounded-full border border-white/20 px-5 text-sm font-semibold transition hover:bg-white/10 active:scale-95"
+            className="h-14 rounded-full border border-gray-300 px-5 text-sm font-semibold transition hover:bg-gray-100 active:scale-95"
           >
             Retry camera
           </button>
         )}
+        <button
+          onClick={() => setChatOpen((v) => !v)}
+          aria-label="Chat"
+          className={`${round} relative ${chatOpen ? "bg-[#2563EB]" : "bg-gray-100 hover:bg-gray-200"}`}
+        >
+          💬
+          {unread > 0 && !chatOpen && (
+            <span className="absolute -right-1 -top-1 grid min-h-[20px] min-w-[20px] place-items-center rounded-full bg-red-500 px-1 text-[11px] font-bold">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </button>
         <button
           onClick={leave}
           className="h-14 rounded-full bg-red-600 px-8 font-semibold transition hover:bg-red-500 active:scale-95"
