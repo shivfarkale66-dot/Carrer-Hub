@@ -2,8 +2,8 @@
 //
 // Laptop: top bar with icon + name for every menu item, bell, profile circle
 // Phone (LinkedIn style):
-//   top    -> logo, Messages icon, Profile circle
-//   bottom -> Home, Find Jobs, Companies, NotificationBell, Help
+//   top    -> logo, NotificationBell, Profile circle
+//   bottom -> Home, Find Jobs, Companies, Messages, Help
 // Admin phone: top -> logo, bell, Admin badge, Messages, Logout
 //              bottom -> Interviews, Live, Applications, Jobs, Contact
 import { useEffect, useState } from "react";
@@ -72,7 +72,8 @@ const adminMenu = [
 
 // Phone bottom bar ("bell" = the NotificationBell component)
 const visitorBottom = publicMenu;
-const userBottom = [publicMenu[0], publicMenu[1], publicMenu[2], "bell", publicMenu[3]];
+// Job seeker: Messages is now in the bottom bar (userMenu[4]), the bell moved to the top bar
+const userBottom = [publicMenu[0], publicMenu[1], publicMenu[2], userMenu[4], publicMenu[3]];
 const adminBottom = adminMenu.filter(([text]) => text !== "Messages");
 
 // Routes that should highlight a menu item
@@ -234,17 +235,19 @@ export default function Navbar() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-4 xl:gap-5 whitespace-nowrap">
             {user ? (
               <>
-                {/* Bell on top: admin always, job seeker on laptop only (phone has it in the bottom bar) */}
-                {(isAdmin || isDesktop) && <NotificationBell />}
+                {/* Bell on top for everyone (phone + laptop) */}
+                <NotificationBell />
 
-                {/* Messages icon (phone only, laptop has it in the menu) */}
-                <Link
-                  to={isAdmin ? "/admin/messages" : "/messages"}
-                  aria-label="Messages"
-                  className="lg:hidden grid h-10 w-10 place-items-center"
-                >
-                  <MessageCircle size={24} />
-                </Link>
+                {/* Messages icon on top: admin phone only (job seekers have Messages in the bottom bar / laptop menu) */}
+                {isAdmin && (
+                  <Link
+                    to="/admin/messages"
+                    aria-label="Messages"
+                    className="lg:hidden grid h-10 w-10 place-items-center"
+                  >
+                    <MessageCircle size={24} />
+                  </Link>
+                )}
 
                 {isAdmin ? (
                   <>
