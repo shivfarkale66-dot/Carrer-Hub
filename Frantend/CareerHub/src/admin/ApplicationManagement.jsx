@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { authFetch } from "../Api.js";
 
 const STATUSES = [
@@ -235,6 +235,7 @@ export default function ApplicationManagement() {
   const [openId, setOpenId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   // Load Applications
   const load = async () => {
@@ -284,6 +285,12 @@ export default function ApplicationManagement() {
 
       setError("");
       await load();
+      // a confirmed application goes on to Interview Management
+      setNotice(
+        status === "Confirmed"
+          ? `${a.fullName} is confirmed for ${a.jobTitle}. You can schedule the interview now.`
+          : ""
+      );
     } catch (e) {
       setError(e.message);
     }
@@ -336,6 +343,15 @@ export default function ApplicationManagement() {
         </p>
       </div>
 
+      {/* Confirmed: the next step is the interview */}
+      {notice && (
+        <div className="mb-4 flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-800 sm:flex-row sm:items-center sm:justify-between">
+          <span>{notice}</span>
+          <Link to="/admin" className="font-semibold underline">
+            Open Interview Management
+          </Link>
+        </div>
+      )}
       {/* Error */}
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700">
@@ -449,7 +465,7 @@ export default function ApplicationManagement() {
                           onClick={() => setStatus(a, "Confirmed")}
                           className={`${actionBtn} bg-emerald-600 text-white hover:bg-emerald-700`}
                         >
-                          Confirm
+                          Confirm for interview
                         </button>
                       )}
 
