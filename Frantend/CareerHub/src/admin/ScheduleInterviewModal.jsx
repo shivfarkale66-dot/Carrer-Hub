@@ -1,5 +1,3 @@
-
-
 import { useMemo, useState } from "react";
 import Modal, { inputCls, labelCls } from "./Modal.jsx";
 import { authJson } from "../Authfetch.js";
@@ -13,15 +11,16 @@ const todayStr = () => {
 
 export default function ScheduleInterviewModal({
   candidates,
+  prefill,
   onClose,
   onSaved,
 }) {
   const [search, setSearch] = useState("");
 
   const [form, setForm] = useState({
-    userId: "",
-    jobTitle: "",
-    companyName: "",
+    userId: prefill?.userId || "",
+    jobTitle: prefill?.jobTitle || "",
+    companyName: prefill?.companyName || "",
     mode: "VIDEO",
     date: "",
     time: "",
@@ -360,4 +359,3 @@ export default function ScheduleInterviewModal({
     </Modal>
   );
 }
-

@@ -179,6 +179,10 @@ public class AuthController {
                     "email", user.getGmail()));
         }
 
+        // remember when this person last logged in (the admin dashboard counts these)
+        user.setLastLoginAt(java.time.LocalDateTime.now());
+        userRepository.save(user);
+
         String role = user.getRole()
                 .replace("ROLE_", "").toUpperCase();
 

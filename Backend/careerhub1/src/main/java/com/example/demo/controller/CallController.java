@@ -17,15 +17,6 @@ import org.springframework.web.bind.annotation.*;
 import com.example.demo.entity.Interview;
 import com.example.demo.repository.InterviewRepository;
 
-// Signalling for the in-app interview call (WebRTC).
-// The video and audio go directly between the two browsers. This controller only passes the
-// small "offer / answer / candidate" messages between the recruiter and the candidate.
-// Messages are kept in memory (nothing is saved in the database).
-//
-// SecurityConfig already protects /api/interviews/** with .authenticated(), so no change is needed there.
-// Who may use a room:
-//   - an ADMIN (the recruiter)
-//   - the candidate the interview was scheduled for
 @RestController
 @RequestMapping("/api/interviews/{id}/call")
 public class CallController {
@@ -36,15 +27,14 @@ public class CallController {
 
     public record ChatRequest(String text) {}
 
-    // one line of the chat inside the call (from = "recruiter" or "candidate", at = time in ms)
     public record ChatLine(long id, String from, String name, String text, long at) {}
 
     public record CallInfo(
             Long id,
-            String role,            // "recruiter" or "candidate"
+            String role,
             String jobTitle,
             String companyName,
-            String mode,            // VIDEO or AUDIO
+            String mode,
             LocalDateTime scheduledAt,
             Integer durationMinutes,
             String candidateName,
@@ -91,7 +81,6 @@ public class CallController {
         return ResponseEntity.status(e.status).body(Map.of("message", e.getMessage()));
     }
 
-    // ---------- helpers ----------
     private Access access(Long id, Authentication auth) {
         Interview iv = interviews.findById(id)
                 .orElseThrow(() -> new CallException(HttpStatus.NOT_FOUND, "Interview not found."));
@@ -99,11 +88,9 @@ public class CallController {
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ADMIN".equals(a.getAuthority()));
         if (admin) return new Access(iv, "recruiter");
         if (iv.getUser().getGmail().equalsIgnoreCase(auth.getName())) return new Access(iv, "candidate");
-        // do not reveal that the interview exists
         throw new CallException(HttpStatus.NOT_FOUND, "Interview not found.");
     }
 
-    // null = the call may be joined now, otherwise the reason why not
     private String blockReason(Interview iv) {
         if (iv.getStatus() == Interview.Status.CANCELLED) return "This interview was cancelled.";
         if (iv.getStatus() == Interview.Status.COMPLETED) return "This interview is already completed.";
@@ -128,9 +115,6 @@ public class CallController {
         rooms.values().removeIf(r -> r.touched < cutoff);
     }
 
-    // ---------- endpoints ----------
-
-    // GET /api/interviews/5/call   -> who am I in this call, and can I join now?
     @GetMapping
     public CallInfo info(@PathVariable Long id, Authentication auth) {
         Access a = access(id, auth);
@@ -151,7 +135,6 @@ public class CallController {
                 reason);
     }
 
-    // POST /api/interviews/5/call/signal
     @PostMapping("/signal")
     public ResponseEntity<?> send(@PathVariable Long id, @RequestBody SignalRequest r, Authentication auth) {
         Access a = access(id, auth);
@@ -173,10 +156,8 @@ public class CallController {
         Room room = room(id);
         synchronized (room) {
             if ("join".equals(type)) {
-                // a new join replaces everything this person sent before
                 room.messages.removeIf(m -> m.from().equals(a.role()));
             } else if ("leave".equals(type)) {
-                // only the session that is leaving
                 room.messages.removeIf(m -> m.from().equals(a.role()) && m.sid().equals(r.sid()));
             }
             if (room.messages.size() >= MAX_MESSAGES) {
@@ -190,7 +171,6 @@ public class CallController {
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
-    // GET /api/interviews/5/call/signal?after=12  -> new messages from the OTHER person
     @GetMapping("/signal")
     public ResponseEntity<?> poll(@PathVariable Long id,
                                   @RequestParam(defaultValue = "0") long after,
@@ -207,9 +187,6 @@ public class CallController {
         }
     }
 
-    // ---------- chat inside the call (kept in memory, like the signalling) ----------
-
-    // POST /api/interviews/5/call/chat   { "text": "Hello" }
     @PostMapping("/chat")
     public ResponseEntity<?> sendChat(@PathVariable Long id, @RequestBody ChatRequest r, Authentication auth) {
         Access a = access(id, auth);
@@ -235,7 +212,6 @@ public class CallController {
         return ResponseEntity.ok(line);
     }
 
-    // GET /api/interviews/5/call/chat?after=7  -> chat lines newer than 7 (the sender's own lines too)
     @GetMapping("/chat")
     public ResponseEntity<?> readChat(@PathVariable Long id,
                                       @RequestParam(defaultValue = "0") long after,

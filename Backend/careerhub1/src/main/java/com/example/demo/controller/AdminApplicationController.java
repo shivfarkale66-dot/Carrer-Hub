@@ -26,7 +26,7 @@ public class AdminApplicationController {
 
     // Statuses the admin can set. "Cancelled" is only set by the candidate.
     private static final List<String> ALLOWED =
-            List.of("In review", "Shortlisted", "Confirmed", "Rejected");
+            List.of("In review", "Shortlisted", "Interview", "Confirmed", "Rejected");
 
     private final JobApplicationRepository applications;
     private final NotificationRepository notifications;
@@ -87,6 +87,8 @@ public class AdminApplicationController {
         String job = saved.getJob().getTitle() + " at " + saved.getJob().getCompany().getName();
         String text = switch (status) {
             case "Shortlisted" -> "Good news! You have been shortlisted for " + job + ".";
+            case "Interview" -> "Good news! Your application for " + job
+                    + " has moved to the interview stage. The recruiter will schedule your interview soon.";
             case "Confirmed" -> "Congratulations! Your application for " + job
                     + " is confirmed. The recruiter will contact you with the next steps.";
             case "Rejected" -> "Thank you for applying. Your application for " + job

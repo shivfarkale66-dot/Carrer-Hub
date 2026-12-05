@@ -34,6 +34,9 @@ public class User {
     // when the account was created (old rows have no value)
     private java.time.LocalDateTime createdAt = java.time.LocalDateTime.now();
 
+    // set every time the person logs in (null = has never logged in)
+    private java.time.LocalDateTime lastLoginAt;
+
     // Default Constructor
     public User() {
     }
@@ -120,4 +123,7 @@ public class User {
     public void setCreatedAt(java.time.LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
+
+    public java.time.LocalDateTime getLastLoginAt() { return lastLoginAt; }
+    public void setLastLoginAt(java.time.LocalDateTime lastLoginAt) { this.lastLoginAt = lastLoginAt; }
 }
