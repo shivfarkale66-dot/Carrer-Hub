@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 import { authJson } from "./Authfetch.js";
 
 const MAX_FILE_SIZE = 1024 * 1024;
@@ -568,7 +567,6 @@ export default function Messages() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

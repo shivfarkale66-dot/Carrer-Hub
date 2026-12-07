@@ -1,7 +1,6 @@
 // import { useState } from "react";
 // import { Link } from "react-router-dom";
 // import Navbar from "./Navbar.jsx";
-// import Footer from "./Footer.jsx";
 
 // // Shared style for orange buttons
 // const orange = "bg-[#FF8A00] text-white font-semibold";
@@ -182,8 +181,6 @@
 //         </div>
 //       </main>
 
-//       {/* Footer */}
-//       <Footer />
 //     </div>
 //   );
 // }
@@ -197,7 +194,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 
 const faqs = [
   { cat: "Account", q: "How do I create an account?", a: "Click Sign Up in the menu, enter your name, email and password, then press Create Account." },
@@ -347,7 +343,6 @@ export default function HelpFAQ() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

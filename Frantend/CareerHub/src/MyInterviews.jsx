@@ -1,5 +1,4 @@
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 import InterviewSection from "./InterviewSection.jsx";
 import useMyInterviews from "./UseMyInterviews.js";
 
@@ -15,7 +14,6 @@ export default function MyInterviews() {
           <InterviewSection {...data} />
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

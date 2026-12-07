@@ -6,7 +6,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { API_BASE } from "./Config.js";
 import { authFetch } from "./Authfetch.js";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 
 const navy = "text-[#0B1B4D]";
 const blueBtn = "bg-[#0F5CFF] text-white font-semibold";
@@ -379,7 +378,6 @@ export default function Companies() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

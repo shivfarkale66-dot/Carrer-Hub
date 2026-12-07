@@ -9,7 +9,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 import { cityOptions } from "./JobsCatalog.js";
 import useJobs from "./UseJobs.js";
 import { getMyApplications } from "./Api.js";
@@ -526,7 +525,6 @@ export default function JobListing({ search = true }) {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

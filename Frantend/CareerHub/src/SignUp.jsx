@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 import { API_BASE } from "./Config.js";
 
 // Backend signup endpoint (change the port if your backend runs elsewhere)
@@ -143,8 +142,6 @@ export default function SignUp() {
         </div>
       </main>
 
-      {/* Footer */}
-      <Footer />
     </div>
   );
 }

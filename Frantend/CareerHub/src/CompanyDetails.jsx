@@ -6,7 +6,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 import { API_BASE } from "./Config.js";
 import { authFetch } from "./Authfetch.js";
 
@@ -100,7 +99,6 @@ export default function CompanyDetails() {
     <div className="font-sans text-gray-800 bg-gray-50 min-h-screen flex flex-col">
       <Navbar />
       {children}
-      <Footer />
     </div>
   );
 

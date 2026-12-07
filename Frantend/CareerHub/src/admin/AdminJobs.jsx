@@ -1,5 +1,4 @@
 import Navbar from "../Navbar.jsx";
-import Footer from "../Footer.jsx";
 import JobManagement from "./JobManagement.jsx";
 
 export default function AdminJobs() {
@@ -10,7 +9,6 @@ export default function AdminJobs() {
       <main className="flex-1 pt-24 pb-10 px-4">
         <JobManagement />
       </main>
-      <Footer />
     </div>
   );
 }

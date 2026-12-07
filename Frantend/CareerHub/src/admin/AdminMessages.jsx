@@ -6,7 +6,6 @@
 // New messages show up by themselves: the page checks again every 5 seconds.
 import { useCallback, useEffect, useRef, useState } from "react";
 import Navbar from "../Navbar.jsx";
-import Footer from "../Footer.jsx";
 import { authJson } from "../Authfetch.js";
 
 const POLL_MS = 5000;
@@ -308,7 +307,6 @@ export default function AdminMessages() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

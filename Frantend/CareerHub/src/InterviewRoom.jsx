@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 // import { authJson } from "./Authfetch.js";
 import  {authJson} from "./Authfetch.js";
 
@@ -151,7 +150,6 @@ export default function InterviewRoom() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

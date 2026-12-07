@@ -2,7 +2,6 @@ import { useState } from "react";
 import { API_BASE } from "./Config.js";
 import { Link } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 
 const info = [
   ["✉️", "Email", "support@careerhub.com"],
@@ -292,7 +291,6 @@ export default function ContactUs() {
         </div>
       </main>
 
-      <Footer />
 
     </div>
   );

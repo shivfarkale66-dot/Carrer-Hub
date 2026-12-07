@@ -4,7 +4,6 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import Navbar from "./Navbar.jsx";
 
-import Footer from "./Footer.jsx";
 
 import { authFetch } from "./Api.js";
 
@@ -1718,7 +1717,6 @@ export default function Profile() {
 
 
 
-      <Footer />
 
     </div>
 

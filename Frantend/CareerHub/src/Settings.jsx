@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 
 // Shared style for orange buttons
 const orange = "bg-[#FF8A00] text-white font-semibold";
@@ -259,8 +258,6 @@ export default function Settings() {
         </div>
       </main>
 
-      {/* Footer */}
-      <Footer />
     </div>
   );
 }

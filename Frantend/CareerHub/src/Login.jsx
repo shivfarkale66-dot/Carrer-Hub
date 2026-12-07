@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 // import { API_BASE } from "./Companies.jsx";
 import { API_BASE } from "./Config.js";
 import { syncFromServer } from "./Storage.js";
@@ -204,8 +203,6 @@ export default function Login() {
         </div>
       </main>
 
-      {/* Footer */}
-      <Footer />
     </div>
   );
 }

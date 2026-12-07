@@ -20,11 +20,6 @@ const notifications = [
   ["Profile tip", "Add a portfolio link to get more views.", "4h ago"],
 ];
 
-const footer = {
-  "Quick Links": ["Jobs Listing", "About Us", "Contact Us", "Help / FAQ"],
-  Account: ["Login", "Sign Up", "Profile", "Settings"],
-  Resources: ["Support", "How It Works", "Privacy Policy", "Terms"],
-};
 
 // Read the logged in user from localStorage (returns null if nobody is logged in)
 function getLoggedInUser() {
@@ -123,29 +118,6 @@ export default function Notifications() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-slate-900 text-white px-6 md:px-32 pt-14">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-10">
-          <div>
-            <div className="text-3xl font-bold flex items-center">
-              <span className="bg-[#FF8A00] rounded-lg w-12 h-12 mr-3" />CareerHub
-            </div>
-            <p className="text-gray-300 mt-6 max-w-xs">Thousands of jobs from top companies, all in one place.</p>
-          </div>
-          {Object.entries(footer).map(([head, links]) => (
-            <div key={head}>
-              <h4 className="text-xl font-bold">{head}</h4>
-              <div className="w-10 h-0.5 bg-[#FF8A00] mt-1 mb-5" />
-              {links.map((l) => (
-                <a key={l} href="#" className="block text-gray-300 mb-3 hover:text-[#FF8A00]">› {l}</a>
-              ))}
-            </div>
-          ))}
-        </div>
-        <div className="border-t border-slate-700 py-6 text-center text-gray-400 text-sm">
-          © 2026 CareerHub. All rights reserved.
-        </div>
-      </footer>
     </div>
   );
 }

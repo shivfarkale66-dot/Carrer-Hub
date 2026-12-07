@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "./Navbar";
-import Footer from "./Footer";
 import {
   getLoggedInUser,
   getApplications,
@@ -429,7 +428,6 @@ export default function Dashboard() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

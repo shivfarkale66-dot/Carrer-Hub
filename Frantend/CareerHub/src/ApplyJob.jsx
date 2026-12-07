@@ -5,7 +5,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 import { getLoggedInUser, hasApplied, addApplication, syncFromServer } from "./Storage.js";
 
 // const BASE = import.meta.env.VITE_API_URL || "http://localhost:8081";
@@ -57,7 +56,6 @@ function Message({ title, text, children }) {
           {children}
         </div>
       </main>
-      <Footer />
     </div>
   );
 }
@@ -468,7 +466,6 @@ export default function ApplyJob() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

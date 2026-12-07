@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 import { API_BASE } from "./Config.js";
 
 const API = `${API_BASE}/api/auth`;
@@ -184,7 +183,6 @@ export default function VerifyEmail() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

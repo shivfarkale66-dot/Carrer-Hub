@@ -2,7 +2,6 @@
 // Messages that visitors sent from the Contact Us page (saved in the database).
 import { useEffect, useState } from "react";
 import Navbar from "../Navbar.jsx";
-import Footer from "../Footer.jsx";
 import { authJson } from "../Authfetch.js";
 
 const formatDate = (iso) => {
@@ -85,7 +84,6 @@ export default function AdminContact() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

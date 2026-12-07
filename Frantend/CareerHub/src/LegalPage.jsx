@@ -2,7 +2,6 @@
 // Props: title, updated (text), intro, sections = [{ heading, body: [paragraphs or { list: [...] }] }]
 import { Link } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 
 export default function LegalPage({ title, updated, intro, sections }) {
   return (
@@ -53,7 +52,6 @@ export default function LegalPage({ title, updated, intro, sections }) {
         </article>
       </main>
 
-      <Footer />
     </div>
   );
 }

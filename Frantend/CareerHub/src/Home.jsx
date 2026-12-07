@@ -24,7 +24,6 @@ import {
 import heroImg from "./assets/heroimg.png";
 
 import Navbar from "./Navbar";
-import Footer from "./Footer";
 import SocialSidebar from "./Animation/SocialSidebar";
 import useJobs from "./UseJobs.js";
 import { API_BASE } from "./Config.js";
@@ -544,9 +543,6 @@ export default function Home() {
 
       </div>
 
-      {/* FOOTER */}
-
-      <Footer />
 
     </div>
   );

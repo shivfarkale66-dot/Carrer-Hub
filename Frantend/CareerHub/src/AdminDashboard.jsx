@@ -1,5 +1,4 @@
 import Navbar from "./Navbar.jsx";
-import Footer from "./Footer.jsx";
 import InterviewManagement from "./admin/InterviewManagement.jsx";
 
 export default function AdminDashboard() {
@@ -9,7 +8,6 @@ export default function AdminDashboard() {
     <main className="flex-1">
       <InterviewManagement />
     </main>
-    <Footer />
   </div>
 );
 

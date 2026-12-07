@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../Navbar.jsx";
-import Footer from "../Footer.jsx";
 import { authFetch } from "../Api.js";
 import CallButton from "../CallButton.jsx";
 
@@ -175,7 +174,6 @@ export default function LiveInterviews() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }
