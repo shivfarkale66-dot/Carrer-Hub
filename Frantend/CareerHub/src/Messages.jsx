@@ -1,18 +1,17 @@
-// Route: /messages
-// Conversations between the candidate and companies. Everything is saved in the database
-// (GET/POST /api/chats). A conversation is shown for every company the candidate applied to,
-// follows, or opened with the "Message" button on the company page.
-// The company's answers are automatic (it asks for the resume, then thanks for it).
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft, Check, CheckCheck, Clock, Download, FileText, Paperclip, Search, Send,
+} from "lucide-react";
 import Navbar from "./Navbar.jsx";
 import { authJson } from "./Authfetch.js";
 
 const MAX_FILE_SIZE = 1024 * 1024;
+const POLL_MS = 3000;
 
-const COLORS = [
-  "bg-orange-500", "bg-sky-500", "bg-purple-500", "bg-red-500", "bg-emerald-500",
-  "bg-pink-500", "bg-indigo-500", "bg-teal-500", "bg-rose-500", "bg-blue-500",
+const AVATARS = [
+  "bg-[#2F80ED]", "bg-[#0B3FA8]", "bg-[#0E7490]", "bg-[#6D28D9]", "bg-[#047857]",
+  "bg-[#B45309]", "bg-[#BE123C]", "bg-[#4338CA]", "bg-[#0F766E]", "bg-[#1D4ED8]",
 ];
 
 const getUser = () => {
@@ -23,28 +22,46 @@ const getUser = () => {
   }
 };
 
-const fileSize = (bytes) =>
-  `${Math.max(1, Math.round((bytes || 0) / 1024))} KB`;
-
-// "10:42 AM" for today, "12 Nov, 10:42 AM" for older messages
-const stamp = (iso) => {
-  const d = new Date(iso);
-  if (isNaN(d)) return "";
-  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString()
-    ? time
-    : `${d.toLocaleDateString([], { day: "numeric", month: "short" })}, ${time}`;
+const fileSize = (bytes) => {
+  const kb = (bytes || 0) / 1024;
+  return kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(kb))} KB`;
 };
 
-const toMessage = (m) => ({ ...m, stamp: stamp(m.createdAt) });
+const clock = (iso) => {
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+};
 
-// Did the company ask for a resume, and did the candidate already send a file after that?
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+
+const dayLabel = (iso) => {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (sameDay(d, today)) return "Today";
+  if (sameDay(d, yesterday)) return "Yesterday";
+  return d.toLocaleDateString([], { day: "numeric", month: "short", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+};
+
+const listStamp = (iso) => {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const today = new Date();
+  if (sameDay(d, today)) return clock(iso);
+  const days = Math.floor((today - d) / 86400000);
+  if (days < 7) return d.toLocaleDateString([], { weekday: "short" });
+  return d.toLocaleDateString([], { day: "numeric", month: "short" });
+};
+
 const withFlags = (chat) => {
-  const request = chat.messages.find((m) => m.type === "resume-request");
+  const real = chat.messages.filter((m) => !m.pending);
+  const request = real.find((m) => m.type === "resume-request");
   return {
     ...chat,
     resumeAsked: !!request,
-    resumeSent: !!request && chat.messages.some((m) => m.from === "me" && m.hasFile && m.id > request.id),
+    resumeSent: !!request && real.some((m) => m.from === "me" && m.hasFile && m.id > request.id),
   };
 };
 
@@ -53,9 +70,19 @@ const toChat = (c) =>
     id: c.id,
     name: c.name,
     role: c.role,
-    color: COLORS[c.id % COLORS.length],
-    messages: c.messages.map(toMessage),
+    color: AVATARS[c.id % AVATARS.length],
+    messages: c.messages,
   });
+
+const lastRealId = (chat) => {
+  const real = chat.messages.filter((m) => !m.pending);
+  return real.length ? real[real.length - 1].id : 0;
+};
+
+const unreadCount = (chat, seenMap) => {
+  const seen = seenMap[chat.id] || 0;
+  return chat.messages.filter((m) => !m.pending && m.from === "them" && m.id > seen).length;
+};
 
 function saveToDisk(dataUrl, name) {
   const link = document.createElement("a");
@@ -66,19 +93,37 @@ function saveToDisk(dataUrl, name) {
   link.remove();
 }
 
+function Avatar({ name, color, size = "h-12 w-12 text-lg" }) {
+  return (
+    <div className={`${color} ${size} shrink-0 rounded-full flex items-center justify-center text-white font-semibold`}>
+      {(name || "?")[0].toUpperCase()}
+    </div>
+  );
+}
+
 export default function Messages() {
   const [user] = useState(getUser);
   const [searchParams] = useSearchParams();
   const wanted = Number(searchParams.get("company")) || null;
 
+  const seenKey = `ch_chat_seen_${user?.gmail || "me"}`;
+  const [seenMap, setSeenMap] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(seenKey)) || {};
+    } catch {
+      return {};
+    }
+  });
+
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState(wanted);
-  const [mobileChat, setMobileChat] = useState(Boolean(wanted)); // phone: chat list OR open chat
+  const [mobileChat, setMobileChat] = useState(Boolean(wanted));
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
-  const [companies, setCompanies] = useState([]); // every company, so the search can find them too
-  const [pickedId, setPickedId] = useState(null); // company chosen from the search results
+  const [tab, setTab] = useState("all");
+  const [companies, setCompanies] = useState([]);
+  const [pickedId, setPickedId] = useState(null);
   const includeId = pickedId || wanted;
   const [error, setError] = useState("");
   const [typingId, setTypingId] = useState(null);
@@ -86,7 +131,9 @@ export default function Messages() {
 
   const messagesRef = useRef(null);
   const fileRef = useRef(null);
+  const inputRef = useRef(null);
   const timers = useRef([]);
+  const tempId = useRef(0);
 
   const active = chats.find((chat) => chat.id === activeId);
 
@@ -94,17 +141,13 @@ export default function Messages() {
     window.scrollTo(0, 0);
   }, []);
 
-  // All companies (for the search box)
   useEffect(() => {
     if (!user) return;
     authJson("/api/companies")
       .then((list) => setCompanies(Array.isArray(list) ? list : []))
-      .catch(() => {
-        /* the search then only shows the chats you already have */
-      });
+      .catch(() => {});
   }, [user]);
 
-  // Load the conversations from the database
   useEffect(() => {
     if (!user) return;
     let alive = true;
@@ -113,7 +156,7 @@ export default function Messages() {
         if (!alive) return;
         const mapped = (list || []).map(toChat);
         setChats(mapped);
-        setActiveId((current) => current ?? mapped[0]?.id ?? null);
+        setActiveId((current) => current ?? (window.innerWidth >= 1024 ? mapped[0]?.id ?? null : null));
       })
       .catch((e) => alive && setError(e.message || "Could not load your messages."))
       .finally(() => alive && setLoading(false));
@@ -122,22 +165,40 @@ export default function Messages() {
     };
   }, [user, includeId]);
 
-  // Near real time: every 5 seconds look for new messages (for example an answer from the recruiter)
   useEffect(() => {
     if (!user) return;
-    const signature = (list) => JSON.stringify(list.map((c) => [c.id, c.messages.length, c.messages.at(-1)?.id]));
+    const signature = (list) =>
+      JSON.stringify(list.map((c) => [c.id, c.messages.length, c.messages.at(-1)?.id, c.messages.at(-1)?.seen]));
     const timer = setInterval(async () => {
       if (document.hidden || typingId || sending) return;
       try {
         const list = await authJson(`/api/chats${includeId ? `?include=${includeId}` : ""}`);
         const mapped = (list || []).map(toChat);
         setChats((current) => (signature(current) === signature(mapped) ? current : mapped));
-      } catch {
-        /* the next check tries again */
-      }
-    }, 5000);
+      } catch {}
+    }, POLL_MS);
     return () => clearInterval(timer);
   }, [user, includeId, typingId, sending]);
+
+  const markSeen = useCallback(
+    (chat) => {
+      if (!chat) return;
+      const id = lastRealId(chat);
+      setSeenMap((current) => {
+        if ((current[chat.id] || 0) >= id) return current;
+        const next = { ...current, [chat.id]: id };
+        try {
+          localStorage.setItem(seenKey, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [seenKey]
+  );
+
+  useEffect(() => {
+    if (active && !document.hidden) markSeen(active);
+  }, [active, markSeen]);
 
   useEffect(() => {
     const box = messagesRef.current;
@@ -145,25 +206,54 @@ export default function Messages() {
   }, [activeId, active?.messages.length, typingId]);
 
   useEffect(() => {
-    return () => timers.current.forEach(clearTimeout);
-  }, []);
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, 120)}px`;
+  }, [draft, activeId]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const visibleChats = useMemo(() => {
+    const text = search.trim().toLowerCase();
+    return chats.filter(
+      (chat) =>
+        (!text || chat.name.toLowerCase().includes(text)) &&
+        (tab === "all" || unreadCount(chat, seenMap) > 0)
+    );
+  }, [chats, search, tab, seenMap]);
+
+  const totalUnread = useMemo(
+    () => chats.reduce((sum, chat) => sum + (unreadCount(chat, seenMap) > 0 ? 1 : 0), 0),
+    [chats, seenMap]
+  );
 
   if (!user) {
     return <Navigate to="/login" replace />;
   }
 
-  // Add a message to one chat (and move that chat to the top of the list)
-  const pushMessage = (chatId, message) => {
+  const patchChat = (chatId, fn) => {
     setChats((current) => {
       const target = current.find((c) => c.id === chatId);
       if (!target) return current;
-      if (target.messages.some((m) => m.id === message.id)) return current; // already shown (the live refresh got it first)
-      const updated = withFlags({ ...target, messages: [...target.messages, toMessage(message)] });
+      const updated = withFlags({ ...target, messages: fn(target.messages) });
       return [updated, ...current.filter((c) => c.id !== chatId)];
     });
   };
 
-  // The company's automatic answer comes after a short "Typing..."
+  const pushMessage = (chatId, message, replaceTemp) => {
+    patchChat(chatId, (messages) => {
+      const base = replaceTemp ? messages.filter((m) => m.id !== replaceTemp) : messages;
+      return base.some((m) => m.id === message.id) ? base : [...base, message];
+    });
+  };
+
+  const dropTemp = (chatId, id) => {
+    setChats((current) =>
+      current.map((c) => (c.id === chatId ? withFlags({ ...c, messages: c.messages.filter((m) => m.id !== id) }) : c))
+    );
+  };
+
   const companyReply = (chatId, reply) => {
     if (!reply) return;
     setTypingId(chatId);
@@ -174,35 +264,45 @@ export default function Messages() {
     timers.current.push(timer);
   };
 
-  // Send message
   const handleSend = async (e) => {
-    e.preventDefault();
-
+    e?.preventDefault();
     const text = draft.trim();
     if (!text || !active || sending) return;
 
+    const chatId = activeId;
+    const id = `tmp-${++tempId.current}`;
+    pushMessage(chatId, {
+      id, from: "me", type: "text", text, hasFile: false, pending: true, createdAt: new Date().toISOString(),
+    });
+    setDraft("");
     setSending(true);
     try {
-      const res = await authJson(`/api/chats/${activeId}/messages`, {
+      const res = await authJson(`/api/chats/${chatId}/messages`, {
         method: "POST",
         body: JSON.stringify({ text }),
       });
-      pushMessage(activeId, res.message);
-      setDraft("");
+      pushMessage(chatId, res.message, id);
       setError("");
-      companyReply(activeId, res.reply);
+      companyReply(chatId, res.reply);
     } catch (err) {
+      dropTemp(chatId, id);
+      setDraft(text);
       setError(err.message || "Could not send the message.");
     } finally {
       setSending(false);
     }
   };
 
-  // Attach file or resume
+  const handleKey = (e) => {
+    if (e.key === "Enter" && !e.shiftKey && window.innerWidth >= 1024) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
   const handleFile = (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-
     if (!file || !active) return;
 
     if (file.size > MAX_FILE_SIZE) {
@@ -212,33 +312,34 @@ export default function Messages() {
 
     const chatId = activeId;
     const reader = new FileReader();
-
-    reader.onerror = () => {
-      setError("Could not read this file.");
-    };
-
+    reader.onerror = () => setError("Could not read this file.");
     reader.onload = async () => {
+      const id = `tmp-${++tempId.current}`;
+      pushMessage(chatId, {
+        id, from: "me", type: "file", name: file.name, size: file.size, hasFile: true, pending: true,
+        createdAt: new Date().toISOString(),
+      });
       setSending(true);
       try {
         const res = await authJson(`/api/chats/${chatId}/files`, {
           method: "POST",
           body: JSON.stringify({ name: file.name, size: file.size, data: reader.result }),
         });
-        pushMessage(chatId, res.message);
+        pushMessage(chatId, res.message, id);
         setError("");
         companyReply(chatId, res.reply);
       } catch (err) {
+        dropTemp(chatId, id);
         setError(err.message || "Could not send the file.");
       } finally {
         setSending(false);
       }
     };
-
     reader.readAsDataURL(file);
   };
 
-  // The file is not in the chat list (it can be big): fetch it when the user clicks
   const downloadFile = async (message) => {
+    if (message.pending) return;
     try {
       const d = await authJson(`/api/chats/messages/${message.id}/file`);
       saveToDisk(d.data, d.name || message.name);
@@ -248,17 +349,11 @@ export default function Messages() {
     }
   };
 
-  // Search chats
-  const visibleChats = chats.filter((chat) =>
-    chat.name.toLowerCase().includes(search.toLowerCase())
-  );
-  // companies you have no chat with yet, found by the search
   const searchText = search.trim().toLowerCase();
   const otherCompanies = searchText
-    ? companies.filter(
-        (c) => c.name.toLowerCase().includes(searchText) && !chats.some((chat) => chat.id === c.id)
-      )
+    ? companies.filter((c) => c.name.toLowerCase().includes(searchText) && !chats.some((chat) => chat.id === c.id))
     : [];
+
   const startChat = (company) => {
     setPickedId(company.id);
     setActiveId(company.id);
@@ -267,103 +362,213 @@ export default function Messages() {
     setError("");
   };
 
+  const openChat = (chat) => {
+    setActiveId(chat.id);
+    setMobileChat(true);
+    setError("");
+    markSeen(chat);
+  };
+
+  const lastMine = active ? [...active.messages].reverse().find((m) => m.from === "me" && !m.pending) : null;
+
+  const renderThread = () => {
+    const out = [];
+    let prev = null;
+    active.messages.forEach((message, i) => {
+      const next = active.messages[i + 1];
+      if (!prev || !sameDay(new Date(prev.createdAt), new Date(message.createdAt))) {
+        out.push(
+          <div key={`day-${message.id}`} className="flex items-center gap-3 py-3">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span className="text-xs font-semibold text-slate-500">{dayLabel(message.createdAt)}</span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+        );
+      }
+
+      const mine = message.from === "me";
+      const startsGroup = !prev || prev.from !== message.from || !sameDay(new Date(prev.createdAt), new Date(message.createdAt));
+      const endsGroup = !next || next.from !== message.from || !sameDay(new Date(next.createdAt), new Date(message.createdAt));
+
+      out.push(
+        <div key={message.id} className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"} ${startsGroup ? "mt-3" : "mt-0.5"}`}>
+          {!mine && (
+            <div className="w-8 shrink-0">
+              {endsGroup && <Avatar name={active.name} color={active.color} size="h-8 w-8 text-sm" />}
+            </div>
+          )}
+
+          <div className={`max-w-[78%] sm:max-w-[65%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
+            {startsGroup && !mine && (
+              <span className="mb-1 ml-1 text-xs font-semibold text-slate-600">{active.name}</span>
+            )}
+
+            <div
+              className={`px-4 py-2.5 text-[15px] leading-6 break-words ${
+                mine
+                  ? "bg-[#2F80ED] text-white rounded-2xl rounded-br-md"
+                  : "bg-white text-slate-800 border border-slate-200 rounded-2xl rounded-bl-md"
+              } ${message.pending ? "opacity-70" : ""}`}
+            >
+              {message.type === "file" ? (
+                <button
+                  type="button"
+                  onClick={() => downloadFile(message)}
+                  className="flex items-center gap-3 text-left"
+                >
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${mine ? "bg-white/20" : "bg-[#EAF2FF] text-[#2F80ED]"}`}>
+                    <FileText size={20} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{message.name}</span>
+                    <span className={`flex items-center gap-1 text-xs ${mine ? "text-blue-100" : "text-slate-500"}`}>
+                      {fileSize(message.size)} <Download size={12} /> Download
+                    </span>
+                  </span>
+                </button>
+              ) : (
+                <p className="whitespace-pre-wrap">{message.text}</p>
+              )}
+
+              {message.type === "resume-request" &&
+                (active.resumeSent ? (
+                  <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                    <Check size={14} /> Resume sent
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#2F80ED] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#0B3FA8] transition"
+                  >
+                    <Paperclip size={14} /> Send Resume
+                  </button>
+                ))}
+            </div>
+
+            {endsGroup && (
+              <div className="mt-1 flex items-center gap-1 px-1 text-[11px] text-slate-400">
+                <span>{clock(message.createdAt)}</span>
+                {mine && message.pending && <Clock size={12} />}
+                {mine && !message.pending && message.id === lastMine?.id && (
+                  message.seen ? (
+                    <span className="flex items-center gap-0.5 font-semibold text-[#2F80ED]">
+                      <CheckCheck size={14} /> Seen
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-0.5">
+                      <Check size={14} /> Sent
+                    </span>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+      prev = message;
+    });
+    return out;
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 text-gray-800">
+    <div className="min-h-screen flex flex-col bg-[#F3F6FB] text-slate-800">
       <Navbar />
 
-      <main className="flex-1 px-4 md:px-10 py-8">
-        <div className="max-w-7xl mx-auto">
+      <main className="flex-1 px-0 sm:px-4 md:px-10 sm:py-6">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid h-[calc(100dvh-150px)] min-h-[460px] overflow-hidden bg-white sm:rounded-2xl border-y sm:border border-slate-200 shadow-sm lg:grid-cols-[360px_1fr]">
 
-          <h1 className="text-3xl font-bold mb-2">
-            Messages
-          </h1>
+            <aside className={`min-h-0 flex-col border-r border-slate-200 lg:flex ${mobileChat ? "hidden" : "flex"}`}>
+              <div className="px-5 pt-5 pb-3">
+                <h1 className="text-xl font-bold text-[#071A4D]">Messaging</h1>
 
-          <p className="text-gray-500 mb-6">
-            Connect with recruiters and companies.
-          </p>
+                <div className="relative mt-3">
+                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    name="chat-search"
+                    autoComplete="off"
+                    placeholder="Search messages or companies"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full rounded-md bg-[#EEF3F8] py-2.5 pl-9 pr-3 text-sm outline-none ring-1 ring-transparent focus:bg-white focus:ring-[#2F80ED]"
+                  />
+                </div>
 
-          <div className="grid lg:grid-cols-[320px_1fr] gap-5">
-
-            {/* Chat Sidebar */}
-            <aside className={`bg-white rounded-xl border border-gray-200 overflow-hidden lg:block ${mobileChat ? "hidden" : "block"}`}>
-
-              <div className="p-5 border-b">
-                <h2 className="text-xl font-semibold mb-4">
-                  Chats
-                </h2>
-
-                <input
-                  type="text"
-                  name="chat-search"
-                  autoComplete="off"
-                  placeholder="Search chats or companies..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-orange-500"
-                />
+                <div className="mt-3 flex gap-2">
+                  {[["all", "All"], ["unread", `Unread${totalUnread ? ` (${totalUnread})` : ""}`]].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setTab(key)}
+                      className={`rounded-full border px-4 py-1 text-sm font-semibold transition ${
+                        tab === key
+                          ? "border-[#2F80ED] bg-[#2F80ED] text-white"
+                          : "border-slate-300 text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="max-h-[520px] overflow-y-auto">
-
-                {loading && (
-                  <p className="p-5 text-gray-500 text-sm">Loading chats...</p>
-                )}
+              <div className="min-h-0 flex-1 overflow-y-auto border-t border-slate-100">
+                {loading && <p className="p-5 text-sm text-slate-500">Loading chats...</p>}
 
                 {!loading && chats.length === 0 && (
-                  <p className="p-5 text-gray-500 text-sm">
+                  <p className="p-5 text-sm text-slate-500">
                     No conversations yet. Apply for a job, or open a{" "}
-                    <Link to="/companies" className="text-orange-600 underline">company</Link>{" "}
+                    <Link to="/companies" className="font-semibold text-[#2F80ED] underline">company</Link>{" "}
                     and press Message.
                   </p>
                 )}
 
                 {!loading && chats.length > 0 && visibleChats.length === 0 && otherCompanies.length === 0 && (
-                  <p className="p-5 text-gray-500 text-sm">
-                    No chats found.
+                  <p className="p-5 text-sm text-slate-500">
+                    {tab === "unread" && !searchText ? "You're all caught up." : "No chats found."}
                   </p>
                 )}
 
                 {visibleChats.map((chat) => {
-                  const last =
-                    chat.messages[chat.messages.length - 1];
+                  const real = chat.messages.filter((m) => !m.pending);
+                  const last = real[real.length - 1];
+                  const unread = unreadCount(chat, seenMap);
+                  const preview = typingId === chat.id
+                    ? "Typing..."
+                    : !last
+                    ? "Say hello"
+                    : `${last.from === "me" ? "You: " : ""}${last.type === "file" ? `📎 ${last.name}` : last.text}`;
 
                   return (
                     <button
                       key={chat.id}
-                      onClick={() => {
-                        setActiveId(chat.id);
-                        setMobileChat(true);
-                        setError("");
-                      }}
-                      className={`w-full flex items-center gap-3 p-4 text-left border-b hover:bg-orange-50 transition ${
-                        activeId === chat.id
-                          ? "bg-orange-50 border-l-4 border-l-orange-500"
-                          : ""
+                      onClick={() => openChat(chat)}
+                      className={`flex w-full items-center gap-3 border-l-4 px-4 py-3 text-left transition hover:bg-slate-50 ${
+                        activeId === chat.id ? "border-l-[#2F80ED] bg-[#EAF2FF]" : "border-l-transparent"
                       }`}
                     >
-                      <div
-                        className={`${chat.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg`}
-                      >
-                        {chat.name[0]}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex justify-between gap-2">
-                          <h3 className="font-semibold truncate">
+                      <Avatar name={chat.name} color={chat.color} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className={`truncate ${unread ? "font-bold text-slate-900" : "font-semibold text-slate-800"}`}>
                             {chat.name}
                           </h3>
-                          <span className="text-xs text-gray-400">
-                            {last?.stamp}
+                          <span className={`shrink-0 text-xs ${unread ? "font-semibold text-[#2F80ED]" : "text-slate-400"}`}>
+                            {last ? listStamp(last.createdAt) : ""}
                           </span>
                         </div>
-
-                        <p className="text-sm text-gray-500 truncate">
-                          {typingId === chat.id
-                            ? "Typing..."
-                            : last?.type === "file"
-                            ? `📎 ${last.name}`
-                            : last?.text}
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={`truncate text-sm ${unread ? "font-semibold text-slate-700" : "text-slate-500"}`}>
+                            {preview}
+                          </p>
+                          {unread > 0 && (
+                            <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[#2F80ED] px-1.5 text-[11px] font-bold text-white">
+                              {unread}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </button>
                   );
@@ -371,7 +576,7 @@ export default function Messages() {
 
                 {otherCompanies.length > 0 && (
                   <>
-                    <p className="px-4 pt-4 pb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                    <p className="px-4 pt-4 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
                       Other companies
                     </p>
                     {otherCompanies.map((c) => (
@@ -379,16 +584,12 @@ export default function Messages() {
                         key={c.id}
                         type="button"
                         onClick={() => startChat(c)}
-                        className="w-full flex items-center gap-3 p-4 text-left border-b hover:bg-orange-50 transition"
+                        className="flex w-full items-center gap-3 border-l-4 border-l-transparent px-4 py-3 text-left transition hover:bg-slate-50"
                       >
-                        <div
-                          className={`${COLORS[c.id % COLORS.length]} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg`}
-                        >
-                          {c.name[0]}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold truncate">{c.name}</h3>
-                          <p className="text-sm text-gray-500 truncate">
+                        <Avatar name={c.name} color={AVATARS[c.id % AVATARS.length]} />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate font-semibold">{c.name}</h3>
+                          <p className="truncate text-sm text-slate-500">
                             {c.city ? `${c.city} \u2022 ` : ""}Tap to start a chat
                           </p>
                         </div>
@@ -396,132 +597,69 @@ export default function Messages() {
                     ))}
                   </>
                 )}
-
               </div>
             </aside>
 
-            {/* Chat Window */}
-            <section className={`bg-white rounded-xl border border-gray-200 flex-col h-[75vh] lg:h-[600px] lg:flex ${mobileChat ? "flex" : "hidden"}`}>
-
+            <section className={`min-h-0 min-w-0 flex-col lg:flex ${mobileChat ? "flex" : "hidden"}`}>
               {active ? (
                 <>
-                  {/* Header */}
-                  <div className="p-5 border-b flex items-center gap-3">
-
+                  <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
                     <button
                       type="button"
                       onClick={() => setMobileChat(false)}
                       aria-label="Back to chats"
-                      className="lg:hidden grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gray-200 text-lg text-gray-700"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-slate-100 lg:hidden"
                     >
-                      &larr;
+                      <ArrowLeft size={20} />
                     </button>
 
-                    <div
-                      className={`${active.color} w-11 h-11 rounded-full flex items-center justify-center text-white font-bold`}
-                    >
-                      {active.name[0]}
-                    </div>
+                    <Avatar name={active.name} color={active.color} size="h-11 w-11 text-base" />
 
-                    <div>
-                      <h3 className="font-semibold">
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/companies/${active.id}`} className="block truncate font-semibold text-slate-900 hover:text-[#2F80ED] hover:underline">
                         {active.name}
-                      </h3>
-
-                      <p className="text-sm text-gray-500">
-                        {active.role}
+                      </Link>
+                      <p className="truncate text-sm text-slate-500">
+                        {typingId === active.id ? "Typing..." : active.role}
                       </p>
                     </div>
-
                   </div>
 
-                  {/* Messages */}
-                  <div
-                    ref={messagesRef}
-                    className="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50"
-                  >
-
-                    {active.messages.map((message) => (
-                      <div
-                        key={message.id}
-                        className={`flex ${
-                          message.from === "me"
-                            ? "justify-end"
-                            : "justify-start"
-                        }`}
-                      >
-                        <div
-                          className={`max-w-[80%] px-4 py-3 rounded-xl ${
-                            message.from === "me"
-                              ? "bg-orange-500 text-white rounded-br-none"
-                              : "bg-white border text-gray-700 rounded-bl-none"
-                          }`}
-                        >
-                          {message.type === "file" ? (
-                            <button
-                              type="button"
-                              onClick={() => downloadFile(message)}
-                              className="underline text-left"
-                            >
-                              📎 {message.name}
-                              <span className="block text-xs">
-                                {fileSize(message.size)} • Download
-                              </span>
-                            </button>
-                          ) : (
-                            <p>{message.text}</p>
-                          )}
-
-                          {message.type === "resume-request" && (
-                            active.resumeSent ? (
-                              <p className="text-xs mt-2">
-                                ✓ Resume sent
-                              </p>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => fileRef.current?.click()}
-                                className="mt-3 bg-orange-500 text-white px-4 py-2 rounded-lg text-sm"
-                              >
-                                📎 Send Resume
-                              </button>
-                            )
-                          )}
-
-                          <p
-                            className={`text-xs mt-2 ${
-                              message.from === "me"
-                                ? "text-orange-100"
-                                : "text-gray-400"
-                            }`}
-                          >
-                            {message.stamp}
-                          </p>
-                        </div>
+                  <div ref={messagesRef} className="min-h-0 flex-1 overflow-y-auto bg-[#F7F9FC] px-3 pb-4 sm:px-5">
+                    {active.messages.length === 0 && (
+                      <div className="flex h-full flex-col items-center justify-center text-center">
+                        <Avatar name={active.name} color={active.color} size="h-20 w-20 text-3xl" />
+                        <h3 className="mt-4 text-lg font-semibold text-slate-900">{active.name}</h3>
+                        <p className="text-sm text-slate-500">{active.role}</p>
+                        <p className="mt-4 max-w-xs text-sm text-slate-500">
+                          Start the conversation. Introduce yourself and say which role you are interested in.
+                        </p>
                       </div>
-                    ))}
-
-                    {typingId === active.id && (
-                      <p className="text-sm text-gray-400">
-                        Typing...
-                      </p>
                     )}
 
+                    {renderThread()}
+
+                    {typingId === active.id && (
+                      <div className="mt-3 flex items-end gap-2">
+                        <Avatar name={active.name} color={active.color} size="h-8 w-8 text-sm" />
+                        <div className="flex gap-1 rounded-2xl rounded-bl-md border border-slate-200 bg-white px-4 py-3">
+                          {[0, 150, 300].map((d) => (
+                            <span
+                              key={d}
+                              className="h-2 w-2 animate-bounce rounded-full bg-slate-400"
+                              style={{ animationDelay: `${d}ms` }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Error */}
                   {error && (
-                    <p className="text-red-500 text-sm px-4 pt-2">
-                      {error}
-                    </p>
+                    <p className="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-600">{error}</p>
                   )}
 
-                  {/* Message Input */}
-                  <form
-                    onSubmit={handleSend}
-                    className="p-4 border-t flex gap-3 items-center"
-                  >
-
+                  <form onSubmit={handleSend} className="flex items-end gap-2 border-t border-slate-200 bg-white p-3 sm:p-4">
                     <input
                       ref={fileRef}
                       type="file"
@@ -533,40 +671,43 @@ export default function Messages() {
                     <button
                       type="button"
                       onClick={() => fileRef.current?.click()}
-                      className="text-2xl text-gray-500 hover:text-orange-500"
+                      aria-label="Attach a file"
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-[#EAF2FF] hover:text-[#2F80ED]"
                     >
-                      📎
+                      <Paperclip size={20} />
                     </button>
 
-                    <input
+                    <textarea
+                      ref={inputRef}
+                      rows={1}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={handleKey}
                       maxLength={2000}
-                      placeholder="Type a message..."
-                      className="flex-1 px-4 py-3 rounded-lg border border-gray-200 outline-none focus:border-orange-500"
+                      placeholder="Write a message..."
+                      className="max-h-[120px] min-h-11 flex-1 resize-none rounded-3xl bg-[#EEF3F8] px-4 py-2.5 text-[15px] outline-none ring-1 ring-transparent focus:bg-white focus:ring-[#2F80ED]"
                     />
 
                     <button
                       type="submit"
-                      disabled={sending}
-                      className="bg-orange-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-orange-600 disabled:opacity-60"
+                      disabled={!draft.trim() || sending}
+                      aria-label="Send"
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#2F80ED] text-white transition hover:bg-[#0B3FA8] disabled:cursor-not-allowed disabled:bg-slate-300"
                     >
-                      Send
+                      <Send size={18} />
                     </button>
-
                   </form>
                 </>
               ) : (
-                <p className="m-auto text-gray-500">
-                  Select a chat to start messaging.
-                </p>
+                <div className="m-auto px-6 text-center text-slate-500">
+                  <p className="text-lg font-semibold text-slate-700">Your messages</p>
+                  <p className="mt-1 text-sm">Select a chat to start messaging.</p>
+                </div>
               )}
-
             </section>
           </div>
         </div>
       </main>
-
     </div>
   );
 }

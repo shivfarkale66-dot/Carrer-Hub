@@ -47,10 +47,10 @@ public class ChatController {
     public record FileRequest(String name, Long size, String data) {}
 
     public record MessageDto(Long id, String from, String type, String text,
-                             String name, Long size, boolean hasFile, LocalDateTime createdAt) {
+                             String name, Long size, boolean hasFile, LocalDateTime createdAt, boolean seen) {
         static MessageDto from(ChatMessage m) {
             return new MessageDto(m.getId(), "ME".equals(m.getSender()) ? "me" : "them", m.getType(),
-                    m.getText(), m.getFileName(), m.getFileSize(), m.isHasFile(), m.getCreatedAt());
+                    m.getText(), m.getFileName(), m.getFileSize(), m.isHasFile(), m.getCreatedAt(), m.isAdminRead());
         }
     }
 

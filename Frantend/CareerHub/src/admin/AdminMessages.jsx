@@ -11,7 +11,7 @@ import { authJson } from "../Authfetch.js";
 const POLL_MS = 5000;
 
 const COLORS = [
-  "bg-orange-100 text-orange-700",
+  "bg-[#EAF2FF] text-[#0B3FA8]",
   "bg-blue-100 text-blue-700",
   "bg-green-100 text-green-700",
   "bg-purple-100 text-purple-700",
@@ -173,7 +173,7 @@ export default function AdminMessages() {
               </p>
             </div>
             {totalUnread > 0 && (
-              <span className="rounded-full bg-orange-500 px-3 py-1 text-sm font-semibold text-white">
+              <span className="rounded-full bg-[#2F80ED] px-3 py-1 text-sm font-semibold text-white">
                 {totalUnread} unread
               </span>
             )}
@@ -191,7 +191,7 @@ export default function AdminMessages() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search candidate or company..."
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-orange-400"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#2F80ED]"
                 />
               </div>
 
@@ -211,7 +211,7 @@ export default function AdminMessages() {
                       key={`${r.userId}-${r.companyId}`}
                       type="button"
                       onClick={() => open(r)}
-                      className={`flex w-full items-center gap-3 border-b border-gray-100 px-4 py-3 text-left hover:bg-gray-50 ${active ? "bg-orange-50" : ""}`}
+                      className={`flex w-full items-center gap-3 border-b border-gray-100 px-4 py-3 text-left hover:bg-gray-50 ${active ? "bg-[#EAF2FF]" : ""}`}
                     >
                       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${COLORS[r.userId % COLORS.length]}`}>
                         {initials(r.userName)}
@@ -228,7 +228,7 @@ export default function AdminMessages() {
                         </span>
                       </span>
                       {r.unread > 0 && (
-                        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 px-1.5 text-xs font-bold text-white">
+                        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-[#2F80ED] px-1.5 text-xs font-bold text-white">
                           {r.unread}
                         </span>
                       )}
@@ -264,7 +264,7 @@ export default function AdminMessages() {
                         <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                           <div
                             className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${
-                              mine ? "rounded-br-sm bg-orange-500 text-white" : "rounded-bl-sm border border-gray-200 bg-white text-gray-800"
+                              mine ? "rounded-br-sm bg-[#2F80ED] text-white" : "rounded-bl-sm border border-gray-200 bg-white text-gray-800"
                             }`}
                           >
                             {m.hasFile ? (
@@ -275,7 +275,7 @@ export default function AdminMessages() {
                             ) : (
                               <p className="whitespace-pre-wrap break-words">{m.text}</p>
                             )}
-                            <p className={`mt-1 text-right text-[11px] ${mine ? "text-orange-100" : "text-gray-400"}`}>
+                            <p className={`mt-1 text-right text-[11px] ${mine ? "text-blue-100" : "text-gray-400"}`}>
                               {stamp(m.createdAt)}
                             </p>
                           </div>
@@ -290,12 +290,12 @@ export default function AdminMessages() {
                       onChange={(e) => setDraft(e.target.value)}
                       maxLength={2000}
                       placeholder="Write a reply..."
-                      className="flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-orange-400"
+                      className="flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#2F80ED]"
                     />
                     <button
                       type="submit"
                       disabled={sending || !draft.trim()}
-                      className="rounded-lg bg-orange-500 px-6 py-3 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60"
+                      className="rounded-lg bg-[#2F80ED] px-6 py-3 text-sm font-semibold text-white hover:bg-[#0B3FA8] disabled:opacity-60"
                     >
                       Send
                     </button>
