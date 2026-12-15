@@ -14,7 +14,7 @@ const cityOptions = ["Bhopal", "Indore", "Mumbai", "Pune", "Delhi"];
 
 // Round logo colours (same list as useJobs.js)
 const COLORS = [
-  "bg-[#FF8A00]",
+  "bg-[#2F80ED]",
   "bg-red-500",
   "bg-violet-500",
   "bg-emerald-500",
@@ -26,9 +26,9 @@ const COLORS = [
   "bg-blue-500",
 ];
 
-const orange = "bg-[#FF8A00] text-white font-semibold";
+const orange = "bg-[#2F80ED] text-white font-semibold";
 const inputClass =
-  "w-full h-14 px-5 border border-[#E5E7EB] rounded-lg outline-none focus:border-[#FF8A00] bg-white";
+  "w-full h-14 px-5 border border-[#E5E7EB] rounded-lg outline-none focus:border-[#2F80ED] bg-white";
 const labelClass = "block font-semibold text-sm mt-6 mb-2";
 
 const experienceOptions = ["Fresher", "1–3 Years", "3–5 Years", "5+ Years"];
@@ -169,7 +169,13 @@ export default function ApplyJob() {
   }
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm((f) => ({
+      ...f,
+      [name]: value,
+      // a fresher has no current company or package, so clear them
+      ...(name === "experience" && value === "Fresher" ? { currentCompany: "", currentPackage: "" } : {}),
+    }));
     setError("");
   };
 
@@ -318,7 +324,7 @@ export default function ApplyJob() {
           ) : (
             <form onSubmit={handleSubmit} className="bg-white border border-[#EEE] rounded-xl p-10">
               <h2 className="text-4xl font-bold text-center">Apply Job</h2>
-              <span className="block w-16 h-[3px] bg-[#FF8A00] mx-auto mt-2 mb-8" />
+              <span className="block w-16 h-[3px] bg-[#2F80ED] mx-auto mt-2 mb-8" />
 
               <label htmlFor="fullName" className="block font-semibold text-sm mb-2">Full Name</label>
               <input id="fullName" name="fullName" required value={form.fullName} onChange={handleChange} className={inputClass} />
@@ -338,7 +344,7 @@ export default function ApplyJob() {
 
               {/* On-site jobs: the person must be able to work in the company's city */}
               {isRemote ? (
-                <p className="mt-6 text-sm bg-[#FFF1E0] text-[#B45F00] rounded-lg px-4 py-3">
+                <p className="mt-6 text-sm bg-[#EAF2FF] text-[#B45F00] rounded-lg px-4 py-3">
                   This is a remote job. {job.company} is based in {place}, but you can work from anywhere.
                 </p>
               ) : (
@@ -358,7 +364,7 @@ export default function ApplyJob() {
                         value={value}
                         checked={form.workChoice === value}
                         onChange={handleChange}
-                        className="w-5 h-5 accent-[#FF8A00]"
+                        className="w-5 h-5 accent-[#2F80ED]"
                       />
                       {text}
                     </label>
@@ -372,11 +378,15 @@ export default function ApplyJob() {
                 {experienceOptions.map((x) => <option key={x} value={x}>{x}</option>)}
               </select>
 
-              <label htmlFor="currentCompany" className={labelClass}>Current or last company (optional)</label>
-              <input id="currentCompany" name="currentCompany" value={form.currentCompany} onChange={handleChange} placeholder="Leave empty if you are a fresher" className={inputClass} />
+              {form.experience !== "Fresher" && (
+                <>
+                <label htmlFor="currentCompany" className={labelClass}>Current or last company (optional)</label>
+                <input id="currentCompany" name="currentCompany" value={form.currentCompany} onChange={handleChange} placeholder="Example: TCS" className={inputClass} />
 
-              <label htmlFor="currentPackage" className={labelClass}>What is your current package? (optional)</label>
-              <input id="currentPackage" name="currentPackage" value={form.currentPackage} onChange={handleChange} placeholder="Example: 4 LPA" className={inputClass} />
+                <label htmlFor="currentPackage" className={labelClass}>What is your current package? (optional)</label>
+                <input id="currentPackage" name="currentPackage" value={form.currentPackage} onChange={handleChange} placeholder="Example: 4 LPA" className={inputClass} />
+                </>
+              )}
 
               <label htmlFor="expectedPackage" className={labelClass}>
                 What package do you expect? <span className="font-normal text-gray-500">(this job offers {job.pay})</span>
@@ -398,7 +408,7 @@ export default function ApplyJob() {
                     name="resumeChoice"
                     checked={resumeChoice === "saved"}
                     onChange={() => setResumeChoice("saved")}
-                    className="h-5 w-5 accent-[#FF8A00]"
+                    className="h-5 w-5 accent-[#2F80ED]"
                   />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">Use my saved resume</span>
@@ -414,7 +424,7 @@ export default function ApplyJob() {
                     name="resumeChoice"
                     checked={resumeChoice === "new"}
                     onChange={() => setResumeChoice("new")}
-                    className="h-5 w-5 accent-[#FF8A00]"
+                    className="h-5 w-5 accent-[#2F80ED]"
                   />
                   <span className="text-sm font-semibold">Upload a different resume</span>
                 </label>
@@ -445,7 +455,7 @@ export default function ApplyJob() {
                 value={form.coverLetter}
                 onChange={handleChange}
                 placeholder="Why are you a good fit for this job?"
-                className="w-full p-5 border border-[#E5E7EB] rounded-lg outline-none focus:border-[#FF8A00]"
+                className="w-full p-5 border border-[#E5E7EB] rounded-lg outline-none focus:border-[#2F80ED]"
               />
 
               {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
@@ -461,7 +471,7 @@ export default function ApplyJob() {
           )}
 
           <p className="text-center mt-8">
-            <Link to="/jobs" className="text-[#FF8A00] font-bold">‹ Back to Jobs</Link>
+            <Link to="/jobs" className="text-[#2F80ED] font-bold">‹ Back to Jobs</Link>
           </p>
         </div>
       </main>
