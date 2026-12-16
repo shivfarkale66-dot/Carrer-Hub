@@ -118,6 +118,20 @@ export default function JobListing({ search = true }) {
   const [sort, setSort] = useState("recent");
   const [view, setView] = useState("list"); // "list" | "grid"
   const [page, setPage] = useState(1);
+  // phone: filters open as a bottom sheet; lock the page scroll behind it, Esc / resize closes it
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    document.body.style.overflow = filtersOpen ? "hidden" : "";
+    const onKey = (e) => e.key === "Escape" && setFiltersOpen(false);
+    const onResize = () => window.innerWidth >= 1024 && setFiltersOpen(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [filtersOpen]);
 
   // ids of jobs the logged in user saved (star button)
   const [savedIds, setSavedIds] = useState(() => getSavedJobs().map((s) => Number(s.id)));
@@ -154,6 +168,8 @@ export default function JobListing({ search = true }) {
     }));
     setPage(1);
   };
+
+  const activeCount = filters.type.length + filters.exp.length + (filters.salary ? 1 : 0) + (query.location ? 1 : 0);
 
   const clearAll = () => {
     setFilters({ type: [], exp: [], salary: "" });
@@ -311,12 +327,25 @@ export default function JobListing({ search = true }) {
         <div className="px-6 md:px-16 lg:px-28 py-10">
           <div className="max-w-[1300px] mx-auto grid lg:grid-cols-[280px_1fr] gap-8 items-start">
             {/* Filters sidebar */}
-            <aside className="bg-white border border-[#E1E9FA] rounded-2xl p-6 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
+                        {filtersOpen && (
+              <div className="fixed inset-0 z-[55] bg-black/40 lg:hidden" onClick={() => setFiltersOpen(false)} aria-hidden="true" />
+            )}
+            <aside className={`bg-white border border-[#E1E9FA] p-6 fixed inset-x-0 bottom-0 z-[60] max-h-[85vh] overflow-y-auto rounded-t-3xl shadow-2xl ${filtersOpen ? "translate-y-0" : "translate-y-full invisible"} transition-[transform,visibility] duration-300 lg:static lg:z-auto lg:max-h-[calc(100vh-8rem)] lg:rounded-2xl lg:shadow-none lg:translate-y-0 lg:visible lg:transition-none lg:sticky lg:top-28`}>
               <div className="flex items-center justify-between">
                 <h3 className={`text-xl font-bold ${navy}`}>Filter Jobs</h3>
-                <button onClick={clearAll} className="text-sm text-[#0F5CFF] font-semibold hover:underline">
-                  Clear
-                </button>
+                <div className="flex items-center">
+                  <button onClick={clearAll} className="text-sm text-[#0F5CFF] font-semibold hover:underline">
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFiltersOpen(false)}
+                    aria-label="Close filters"
+                    className="lg:hidden ml-2 grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
 
               <FilterGroup title="Job Type" options={typeOptions} selected={filters.type} onToggle={(v) => toggle("type", v)} />
@@ -357,10 +386,32 @@ export default function JobListing({ search = true }) {
               >
                 Clear all filters
               </button>
+
+              <div className="lg:hidden sticky bottom-0 -mx-6 -mb-6 mt-6 border-t border-[#E1E9FA] bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className={`${blueBtn} h-12 w-full rounded-xl transition active:scale-95`}
+                >
+                  Show {visibleJobs.length} jobs
+                </button>
+              </div>
             </aside>
 
             {/* Job cards */}
             <section>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(true)}
+                className="lg:hidden sticky top-24 z-30 mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#D7E3FB] bg-white font-semibold text-[#0B1B4D] shadow-sm active:scale-95"
+              >
+                <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor"><path d="M3 4h14l-5.5 6.5V16l-3 1.5v-7L3 4z" /></svg>
+                Filters
+                {activeCount > 0 && (
+                  <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#0F5CFF] px-1.5 text-xs font-bold text-white">{activeCount}</span>
+                )}
+              </button>
+
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <p className="text-slate-600">
                   {loading

@@ -14,7 +14,7 @@ const PER_PAGE = 6;
 // Round logo colours (full class names so Tailwind can see them)
 const COLORS = [
   "bg-emerald-500", "bg-[#0F5CFF]", "bg-violet-500", "bg-sky-500", "bg-red-500",
-  "bg-teal-500", "bg-pink-500", "bg-indigo-500", "bg-rose-500", "bg-orange-500",
+  "bg-teal-500", "bg-pink-500", "bg-indigo-500", "bg-rose-500", "bg-[#2F80ED]",
 ];
 
 // "201-500 employees" -> 500, "1000+ employees" -> 1001 (used by the size filter)
@@ -89,6 +89,20 @@ export default function Companies() {
   const [sort, setSort] = useState("popular");
   const [view, setView] = useState("grid"); // "grid" | "list"
   const [page, setPage] = useState(1);
+  // phone: filters open as a bottom sheet; lock the page scroll behind it, Esc / resize closes it
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    document.body.style.overflow = filtersOpen ? "hidden" : "";
+    const onKey = (e) => e.key === "Escape" && setFiltersOpen(false);
+    const onResize = () => window.innerWidth >= 1024 && setFiltersOpen(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [filtersOpen]);
   const navigate = useNavigate();
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -135,6 +149,8 @@ export default function Companies() {
     }));
     setPage(1);
   };
+
+  const activeCount = filters.industry.length + filters.size.length + filters.location.length;
 
   const clearAll = () => {
     setSearch("");
@@ -234,18 +250,53 @@ export default function Companies() {
 
           <div className="grid lg:grid-cols-[260px_1fr] gap-8 items-start mt-6">
             {/* Filters */}
-            <aside className="bg-white border border-[#E1E9FA] rounded-2xl p-6">
+                        {filtersOpen && (
+              <div className="fixed inset-0 z-[55] bg-black/40 lg:hidden" onClick={() => setFiltersOpen(false)} aria-hidden="true" />
+            )}
+            <aside className={`bg-white border border-[#E1E9FA] p-6 fixed inset-x-0 bottom-0 z-[60] max-h-[85vh] overflow-y-auto rounded-t-3xl shadow-2xl ${filtersOpen ? "translate-y-0" : "translate-y-full invisible"} transition-[transform,visibility] duration-300 lg:static lg:z-auto lg:max-h-[calc(100vh-8rem)] lg:rounded-2xl lg:shadow-none lg:translate-y-0 lg:visible lg:transition-none lg:sticky lg:top-28`}>
               <div className="flex items-center justify-between">
                 <h3 className={`text-xl font-bold ${navy}`}>Filters</h3>
-                <button onClick={clearAll} className="text-sm text-[#0F5CFF] font-semibold hover:underline">Clear All</button>
+                <div className="flex items-center">
+                  <button onClick={clearAll} className="text-sm text-[#0F5CFF] font-semibold hover:underline">Clear All</button>
+                  <button
+                    type="button"
+                    onClick={() => setFiltersOpen(false)}
+                    aria-label="Close filters"
+                    className="lg:hidden ml-2 grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
               <FilterGroup title="Industry" options={industries} selected={filters.industry} onToggle={(v) => toggle("industry", v)} />
               <FilterGroup title="Company Size" options={sizeOptions.map((s) => s.label)} selected={filters.size} onToggle={(v) => toggle("size", v)} />
               <FilterGroup title="Location" options={locations} selected={filters.location} onToggle={(v) => toggle("location", v)} />
+
+              <div className="lg:hidden sticky bottom-0 -mx-6 -mb-6 mt-6 border-t border-[#E1E9FA] bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className={`${blueBtn} h-12 w-full rounded-xl transition active:scale-95`}
+                >
+                  Show {visible.length} companies
+                </button>
+              </div>
             </aside>
 
             {/* Company cards */}
             <section>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(true)}
+                className="lg:hidden sticky top-24 z-30 mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#D7E3FB] bg-white font-semibold text-[#0B1B4D] shadow-sm active:scale-95"
+              >
+                <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor"><path d="M3 4h14l-5.5 6.5V16l-3 1.5v-7L3 4z" /></svg>
+                Filters
+                {activeCount > 0 && (
+                  <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#0F5CFF] px-1.5 text-xs font-bold text-white">{activeCount}</span>
+                )}
+              </button>
+
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <p className="text-slate-600">
                   {visible.length === 0
