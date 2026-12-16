@@ -311,7 +311,7 @@ export default function JobListing({ search = true }) {
         <div className="px-6 md:px-16 lg:px-28 py-10">
           <div className="max-w-[1300px] mx-auto grid lg:grid-cols-[280px_1fr] gap-8 items-start">
             {/* Filters sidebar */}
-            <aside className="bg-white border border-[#E1E9FA] rounded-2xl p-6">
+            <aside className="bg-white border border-[#E1E9FA] rounded-2xl p-6 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
               <div className="flex items-center justify-between">
                 <h3 className={`text-xl font-bold ${navy}`}>Filter Jobs</h3>
                 <button onClick={clearAll} className="text-sm text-[#0F5CFF] font-semibold hover:underline">
