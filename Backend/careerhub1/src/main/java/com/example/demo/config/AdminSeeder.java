@@ -11,6 +11,17 @@ import com.example.demo.repository.UserRepository;
 @Component
 public class AdminSeeder implements CommandLineRunner {
 
+    private static final java.util.Set<String> WEAK_PASSWORDS = java.util.Set.of(
+            "12345678",
+            "123456789",
+            "1234567890",
+            "admin123",
+            "admin@123",
+            "password",
+            "password123",
+            "qwerty",
+            "qwerty123");
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final String adminGmail;
@@ -28,6 +39,12 @@ public class AdminSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        String weak = adminPassword == null ? "" : adminPassword.toLowerCase();
+        if (adminPassword == null || adminPassword.length() < 10
+                || WEAK_PASSWORDS.contains(weak)) {
+            throw new IllegalStateException(
+                    "ADMIN_PASSWORD is missing or too weak. Use at least 10 characters (not 12345678 / admin123).");
+        }
         User admin = userRepository.findByGmailIgnoreCase(adminGmail).orElse(null);
 
         if (admin == null) {

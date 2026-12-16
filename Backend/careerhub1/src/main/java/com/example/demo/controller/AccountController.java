@@ -83,8 +83,8 @@ public class AccountController {
         if (r.currentPassword() == null || !encoder.matches(r.currentPassword(), u.getPassword())) {
             return msg(HttpStatus.BAD_REQUEST, "Current password is wrong.");
         }
-        if (r.newPassword() == null || r.newPassword().length() < 8) {
-            return msg(HttpStatus.BAD_REQUEST, "New password must be at least 8 characters.");
+        if (r.newPassword() == null || (r.newPassword().length() < 8 || r.newPassword().length() > 72)) {
+            return msg(HttpStatus.BAD_REQUEST, "New password must be 8 to 72 characters.");
         }
         if (r.newPassword().equals(r.currentPassword())) {
             return msg(HttpStatus.BAD_REQUEST, "New password must be different from the current one.");

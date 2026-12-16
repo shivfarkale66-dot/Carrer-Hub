@@ -100,8 +100,8 @@ public class PasswordResetService {
 
     @Transactional(noRollbackFor = ResetException.class)
     public void reset(String gmail, String code, String newPassword) {
-        if (newPassword == null || newPassword.length() < 8) {
-            throw new ResetException("Password must be at least 8 characters.");
+        if (newPassword == null || (newPassword.length() < 8 || newPassword.length() > 72)) {
+            throw new ResetException("Password must be 8 to 72 characters.");
         }
         PasswordResetToken token = tokens.findByGmail(gmail).orElse(null);
         User user = users.findByGmailIgnoreCase(gmail).orElse(null);

@@ -86,9 +86,9 @@ public class AuthController {
                     .body(Map.of("message", "Name is too long"));
         }
 
-        if (request.getPassword().length() < 8) {
+        if ((request.getPassword().length() < 8 || request.getPassword().length() > 72)) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Password must be at least 8 characters"));
+                    .body(Map.of("message", "Password must be 8 to 72 characters"));
         }
 
         // The code has to be emailed, so refuse early when the server cannot send email
