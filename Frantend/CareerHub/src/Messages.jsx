@@ -74,15 +74,9 @@ const toChat = (c) =>
     messages: c.messages,
   });
 
-const lastRealId = (chat) => {
-  const real = chat.messages.filter((m) => !m.pending);
-  return real.length ? real[real.length - 1].id : 0;
-};
-
-const unreadCount = (chat, seenMap) => {
-  const seen = seenMap[chat.id] || 0;
-  return chat.messages.filter((m) => !m.pending && m.from === "them" && m.id > seen).length;
-};
+// unread = company messages the server still has as not opened (read === false)
+const unreadCount = (chat) =>
+  chat.messages.filter((m) => !m.pending && m.from === "them" && m.read === false).length;
 
 function saveToDisk(dataUrl, name) {
   const link = document.createElement("a");
@@ -105,15 +99,6 @@ export default function Messages() {
   const [user] = useState(getUser);
   const [searchParams] = useSearchParams();
   const wanted = Number(searchParams.get("company")) || null;
-
-  const seenKey = `ch_chat_seen_${user?.gmail || "me"}`;
-  const [seenMap, setSeenMap] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(seenKey)) || {};
-    } catch {
-      return {};
-    }
-  });
 
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -168,7 +153,7 @@ export default function Messages() {
   useEffect(() => {
     if (!user) return;
     const signature = (list) =>
-      JSON.stringify(list.map((c) => [c.id, c.messages.length, c.messages.at(-1)?.id, c.messages.at(-1)?.seen]));
+      JSON.stringify(list.map((c) => [c.id, c.messages.length, c.messages.at(-1)?.id, c.messages.at(-1)?.seen, unreadCount(c)]));
     const timer = setInterval(async () => {
       if (document.hidden || typingId || sending) return;
       try {
@@ -180,21 +165,20 @@ export default function Messages() {
     return () => clearInterval(timer);
   }, [user, includeId, typingId, sending]);
 
-  const markSeen = useCallback(
-    (chat) => {
-      if (!chat) return;
-      const id = lastRealId(chat);
-      setSeenMap((current) => {
-        if ((current[chat.id] || 0) >= id) return current;
-        const next = { ...current, [chat.id]: id };
-        try {
-          localStorage.setItem(seenKey, JSON.stringify(next));
-        } catch {}
-        return next;
-      });
-    },
-    [seenKey]
-  );
+  // Opening a chat tells the server the company messages were read (the badge goes away on every device)
+  const markSeen = useCallback((chat) => {
+    if (!chat || unreadCount(chat) === 0) return;
+    setChats((current) =>
+      current.map((c) =>
+        c.id === chat.id
+          ? { ...c, messages: c.messages.map((m) => (m.from === "them" ? { ...m, read: true } : m)) }
+          : c
+      )
+    );
+    authJson(`/api/chats/${chat.id}/read`, { method: "PUT" })
+      .then(() => window.dispatchEvent(new Event("chat-unread-change")))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (active && !document.hidden) markSeen(active);
@@ -219,13 +203,13 @@ export default function Messages() {
     return chats.filter(
       (chat) =>
         (!text || chat.name.toLowerCase().includes(text)) &&
-        (tab === "all" || unreadCount(chat, seenMap) > 0)
+        (tab === "all" || unreadCount(chat) > 0)
     );
-  }, [chats, search, tab, seenMap]);
+  }, [chats, search, tab]);
 
   const totalUnread = useMemo(
-    () => chats.reduce((sum, chat) => sum + (unreadCount(chat, seenMap) > 0 ? 1 : 0), 0),
-    [chats, seenMap]
+    () => chats.reduce((sum, chat) => sum + (unreadCount(chat) > 0 ? 1 : 0), 0),
+    [chats]
   );
 
   if (!user) {
@@ -534,7 +518,7 @@ export default function Messages() {
                 {visibleChats.map((chat) => {
                   const real = chat.messages.filter((m) => !m.pending);
                   const last = real[real.length - 1];
-                  const unread = unreadCount(chat, seenMap);
+                  const unread = unreadCount(chat);
                   const preview = typingId === chat.id
                     ? "Typing..."
                     : !last

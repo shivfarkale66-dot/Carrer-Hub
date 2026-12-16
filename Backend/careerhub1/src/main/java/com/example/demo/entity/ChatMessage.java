@@ -52,6 +52,10 @@ public class ChatMessage {
     // Company messages and old rows count as read.
     private Boolean adminRead = true;
 
+    // false = a company/recruiter message that the candidate has not opened yet.
+    // The candidate's own messages, automatic replies and old rows count as read.
+    private Boolean userRead = true;
+
     public Long getId() { return id; }
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
@@ -73,4 +77,7 @@ public class ChatMessage {
 
     public boolean isAdminRead() { return adminRead == null || adminRead; }
     public void setAdminRead(boolean adminRead) { this.adminRead = adminRead; }
+
+    public boolean isUserRead() { return userRead == null || userRead; }
+    public void setUserRead(boolean userRead) { this.userRead = userRead; }
 }

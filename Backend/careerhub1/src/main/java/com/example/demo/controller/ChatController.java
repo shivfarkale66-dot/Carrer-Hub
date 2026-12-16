@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -47,10 +48,11 @@ public class ChatController {
     public record FileRequest(String name, Long size, String data) {}
 
     public record MessageDto(Long id, String from, String type, String text,
-                             String name, Long size, boolean hasFile, LocalDateTime createdAt, boolean seen) {
+                             String name, Long size, boolean hasFile, LocalDateTime createdAt, boolean seen, boolean read) {
         static MessageDto from(ChatMessage m) {
             return new MessageDto(m.getId(), "ME".equals(m.getSender()) ? "me" : "them", m.getType(),
-                    m.getText(), m.getFileName(), m.getFileSize(), m.isHasFile(), m.getCreatedAt(), m.isAdminRead());
+                    m.getText(), m.getFileName(), m.getFileSize(), m.isHasFile(), m.getCreatedAt(), m.isAdminRead(),
+                    "ME".equals(m.getSender()) || m.isUserRead());
         }
     }
 
@@ -181,6 +183,26 @@ public class ChatController {
                 .forEach(c -> out.add(toDto(c, List.of())));
 
         return ResponseEntity.ok(out);
+    }
+
+    // GET /api/chats/unread-count -> { messages: 3, chats: 2 }   (the red badge on the Messages icon)
+    @GetMapping("/unread-count")
+    public ResponseEntity<?> unreadCount(Authentication auth) {
+        User u = me(auth).orElse(null);
+        if (u == null) return msg(HttpStatus.UNAUTHORIZED, "Please login again.");
+        return ResponseEntity.ok(Map.of(
+                "messages", chats.countUnreadMessages(u.getId()),
+                "chats", chats.countUnreadChats(u.getId())));
+    }
+
+    // PUT /api/chats/3/read -> the candidate opened the chat with company 3
+    @PutMapping("/{companyId}/read")
+    @Transactional
+    public ResponseEntity<?> markRead(@PathVariable Long companyId, Authentication auth) {
+        User u = me(auth).orElse(null);
+        if (u == null) return msg(HttpStatus.UNAUTHORIZED, "Please login again.");
+        int changed = chats.markRead(u.getId(), companyId);
+        return ResponseEntity.ok(Map.of("marked", changed));
     }
 
     // POST /api/chats/3/messages   { "text": "Hello" }

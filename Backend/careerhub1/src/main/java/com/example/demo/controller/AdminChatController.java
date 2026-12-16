@@ -133,6 +133,7 @@ public class AdminChatController {
         m.setSender("THEM");
         m.setType("text");
         m.setText(text);
+        m.setUserRead(false); // the candidate has not opened it yet -> unread badge
         ChatMessage saved = chats.save(m);
 
         // the candidate sees a bell notification at once, and gets an email if "Message alerts" is ON in Settings

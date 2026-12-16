@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import logo from "./assets/careerhub-icon.png";
 import NotificationBell from "./NotificationBell.jsx";
+import useChatUnread from "./UseChatUnread.js";
 
 // Theme: "blue" (footer jaisa) ya "orange" (purana) — sirf ye ek line badlo
 const THEME = "blue";
@@ -103,6 +104,16 @@ function useIsDesktop() {
   return desktop;
 }
 
+// Small red number on top of an icon
+function UnreadDot({ n }) {
+  if (!n) return null;
+  return (
+    <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+      {n > 9 ? "9+" : n}
+    </span>
+  );
+}
+
 // One navbar used on every page (floating pill on top + bottom bar on phone).
 export default function Navbar() {
   const { pathname } = useLocation();
@@ -111,6 +122,7 @@ export default function Navbar() {
   const isDesktop = useIsDesktop();
 
   const isAdmin = user?.role === "ADMIN";
+  const unreadChats = useChatUnread(!!user && !isAdmin);
   const menu = isAdmin ? adminMenu : user ? userMenu : publicMenu;
   const bottom = isAdmin ? adminBottom : user ? userBottom : visitorBottom;
   // pages of the bottom bar, in order (used for swiping left / right on a phone)
@@ -221,7 +233,10 @@ export default function Navbar() {
               <li key={text}>
                 <Link to={to} className={linkClass(to)}>
                   <span className="flex flex-col items-center gap-1 text-xs xl:text-sm">
-                    <Icon size={20} />
+                    <span className="relative">
+                      <Icon size={20} />
+                      {to === "/messages" && <UnreadDot n={unreadChats} />}
+                    </span>
                     {text}
                   </span>
                   {!isActive(to, pathname) && (
@@ -330,7 +345,12 @@ export default function Navbar() {
             >
               {(() => {
                 const Icon = item[2];
-                return <Icon size={22} />;
+                return (
+                  <span className="relative">
+                    <Icon size={22} />
+                    {item[1] === "/messages" && <UnreadDot n={unreadChats} />}
+                  </span>
+                );
               })()}
               <span>{item[0]}</span>
             </Link>
