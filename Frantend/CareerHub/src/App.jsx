@@ -19,6 +19,8 @@ import CompanyDetails from "./CompanyDetails.jsx";
 import HelpFAQ from "./HelpFAQ.jsx";
 import AboutUs from "./AboutUs.jsx";
 import ContactUs from "./ContactUs.jsx";
+import AtsChecker from "./AtsChecker.jsx";
+import ChatBot from "./ChatBot.jsx";
 
 // User Pages
 import ApplyJob from "./ApplyJob.jsx";
@@ -44,6 +46,7 @@ export default function App() {
   return (
     <>
     <ScrollToTop />
+    <ChatBot />
     <Routes>
 
       {/* PUBLIC ROUTES */}
@@ -67,6 +70,7 @@ export default function App() {
       <Route path="/help" element={<HelpFAQ />} />
       <Route path="/about" element={<AboutUs />} />
       <Route path="/contact" element={<ContactUs />} />
+      <Route path="/ats-checker" element={<AtsChecker />} />
 
       {/* USER PROTECTED ROUTES */}
 

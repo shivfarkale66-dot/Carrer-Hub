@@ -10,11 +10,11 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home, Briefcase, Building2, HelpCircle,
-  MessageCircle, LogOut, Calendar, Radio, FileText, Mail,
+  MessageCircle, LogOut, Calendar, Radio, FileText, Mail, FileCheck,
 } from "lucide-react";
 import logo from "./assets/careerhub-icon.png";
 import NotificationBell from "./NotificationBell.jsx";
-import useChatUnread from "./UseChatUnread.js";
+import useChatUnread from "./useChatUnread.jsx";
 
 // Theme: "blue" (footer jaisa) ya "orange" (purana) — sirf ye ek line badlo
 const THEME = "blue";
@@ -56,6 +56,7 @@ const publicMenu = [
   ["Home", "/", Home],
   ["Find Jobs", "/jobs", Briefcase],
   ["Companies", "/companies", Building2],
+  ["ATS Checker", "/ats-checker", FileCheck],
   ["Help", "/help", HelpCircle],
 ];
 
