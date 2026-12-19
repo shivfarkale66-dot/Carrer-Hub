@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import logo from "./assets/careerhub-icon.png";
 import NotificationBell from "./NotificationBell.jsx";
-import useChatUnread from "./UseChatUnread.js";
+import useChatUnread from "./useChatUnread.jsx";
 
 // Theme: "blue" (footer jaisa) ya "orange" (purana) — sirf ye ek line badlo
 const THEME = "blue";
@@ -73,9 +73,11 @@ const adminMenu = [
 ];
 
 // Phone bottom bar ("bell" = the NotificationBell component)
-const visitorBottom = publicMenu;
-// Job seeker: Messages is now in the bottom bar (userMenu[4]), the bell moved to the top bar
-const userBottom = [publicMenu[0], publicMenu[1], publicMenu[2], userMenu[4], publicMenu[3]];
+// Items are picked by route, so adding a new top menu item never shifts the phone bar
+const pick = (menu, routes) => routes.map((to) => menu.find((m) => m[1] === to)).filter(Boolean);
+const visitorBottom = pick(publicMenu, ["/", "/jobs", "/companies", "/help"]);
+// Job seeker: Home, Find Jobs, Companies, Messages, Help (the bell is in the top bar)
+const userBottom = pick(userMenu, ["/", "/jobs", "/companies", "/messages", "/help"]);
 const adminBottom = adminMenu.filter(([text]) => text !== "Messages");
 
 // Routes that should highlight a menu item

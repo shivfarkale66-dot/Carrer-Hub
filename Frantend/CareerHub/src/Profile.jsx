@@ -954,6 +954,10 @@ export default function Profile() {
 
     { label: "Messages", to: "/messages", icon: icons.mail },
 
+    { label: "Resume Builder", to: "/resume-builder", icon: icons.file },
+
+    { label: "ATS Resume Check", to: "/ats-checker", icon: icons.check },
+
     { label: "Contact Us", to: "/contact", icon: icons.mail },
 
     { label: "Settings", to: "/settings", icon: icons.sliders },

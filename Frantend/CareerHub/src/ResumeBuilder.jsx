@@ -6,7 +6,7 @@ import { analyzeResume } from "./atsEngine.js";
 import {
   ACCENTS, TEMPLATES, emptyEducation, emptyExperience, emptyProject, emptyResume, improveBullets,
   renderResumeHtml, resumeToText, sampleResume, skillList, suggestSkills, suggestSummaries,
-} from "./resumeTemplates.js";
+} from "./ResumeTemplates.jsx";
 
 const DRAFT_KEY = "ch_resume_draft_v1";
 const PAGE_W = 794; // A4 width at 96 dpi
