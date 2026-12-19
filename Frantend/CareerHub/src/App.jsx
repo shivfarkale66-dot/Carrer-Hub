@@ -20,6 +20,7 @@ import HelpFAQ from "./HelpFAQ.jsx";
 import AboutUs from "./AboutUs.jsx";
 import ContactUs from "./ContactUs.jsx";
 import AtsChecker from "./AtsChecker.jsx";
+import ResumeBuilder from "./ResumeBuilder.jsx";
 import ChatBot from "./ChatBot.jsx";
 
 // User Pages
@@ -71,6 +72,7 @@ export default function App() {
       <Route path="/about" element={<AboutUs />} />
       <Route path="/contact" element={<ContactUs />} />
       <Route path="/ats-checker" element={<AtsChecker />} />
+      <Route path="/resume-builder" element={<ResumeBuilder />} />
 
       {/* USER PROTECTED ROUTES */}
 

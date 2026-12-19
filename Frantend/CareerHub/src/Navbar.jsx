@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import logo from "./assets/careerhub-icon.png";
 import NotificationBell from "./NotificationBell.jsx";
-import useChatUnread from "./useChatUnread.jsx";
+import useChatUnread from "./UseChatUnread.js";
 
 // Theme: "blue" (footer jaisa) ya "orange" (purana) — sirf ye ek line badlo
 const THEME = "blue";
@@ -56,7 +56,7 @@ const publicMenu = [
   ["Home", "/", Home],
   ["Find Jobs", "/jobs", Briefcase],
   ["Companies", "/companies", Building2],
-  ["ATS Checker", "/ats-checker", FileCheck],
+  ["Resume", "/resume-builder", FileCheck],
   ["Help", "/help", HelpCircle],
 ];
 

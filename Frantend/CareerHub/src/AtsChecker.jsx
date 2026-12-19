@@ -39,7 +39,16 @@ function ScoreRing({ score, label }) {
 }
 
 export default function AtsChecker() {
-  const [resumeText, setResumeText] = useState("");
+  const [resumeText, setResumeText] = useState(() => {
+    // "Full ATS report" button of the Resume Builder sends the resume text here
+    try {
+      const pre = sessionStorage.getItem("ch_ats_prefill");
+      if (pre) sessionStorage.removeItem("ch_ats_prefill");
+      return pre || "";
+    } catch {
+      return "";
+    }
+  });
   const [jobDescription, setJobDescription] = useState("");
   const [meta, setMeta] = useState({ fileType: "text", name: "" });
   const [reading, setReading] = useState(false);
@@ -115,6 +124,9 @@ export default function AtsChecker() {
               Most companies use ATS software that rejects resumes before a person reads them. Check your resume, see your
               score and fix the problems in minutes.
             </p>
+            <Link to="/resume-builder" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#2F80ED] hover:underline">
+              <Sparkles size={15} /> No resume yet? Build one with our Resume Builder
+            </Link>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">

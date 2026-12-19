@@ -1,4 +1,4 @@
-// CareerHub support bot - decides the automatic reply for a message.
+// CareerHub Support bot - decides the automatic reply for a message.
 //   getReply(text, { name, loggedIn })  ->  { text, links: [{label, to}], chips: [string] }
 //
 // To teach the bot something new, add one object to INTENTS below:
@@ -18,6 +18,7 @@ const L = {
   jobs: { label: "Find Jobs", to: "/jobs" },
   companies: { label: "Companies", to: "/companies" },
   ats: { label: "ATS Resume Checker", to: "/ats-checker" },
+  builder: { label: "Resume Builder", to: "/resume-builder" },
   dash: { label: "My Dashboard", to: "/dashboard" },
   interviews: { label: "My Interviews", to: "/my-interviews" },
   messages: { label: "Messages", to: "/messages" },
@@ -70,15 +71,15 @@ const INTENTS = [
   },
   {
     id: "resume",
-    keys: ["resume", "cv", "ats", "ats score", "resume score", "resume check", "resume banana", "resume tips", "resume kaise", "biodata", "resume upload"],
+    keys: ["resume", "cv", "ats", "resume builder", "make resume", "create resume", "download resume", "ats score", "resume score", "resume check", "resume banana", "resume tips", "resume kaise", "biodata", "resume upload"],
     en: {
       text: "Your resume decides if a recruiter ever sees your application. Use our free ATS Resume Checker: upload your resume (and optionally a job description) and get a score out of 100, missing keywords and fixes.\n\nTips: use a simple layout, add a Skills section, start points with action verbs and add numbers (for example \"Built 12 APIs used by 500+ users\").",
-      links: [L.ats, L.jobs],
+      links: [L.builder, L.ats],
       chips: ["How to apply", "Fresher help"],
     },
     hi: {
       text: "Aapka resume hi decide karta hai ki recruiter aapki application dekhega ya nahi. Hamara free ATS Resume Checker use karo: resume (aur chaho to job description) daalo aur 100 mein se score, missing keywords aur sudhaar ke tareeke pao.\n\nTips: simple layout rakho, Skills section jodo, har point action verb se shuru karo aur numbers likho (jaise \"500+ users ke liye 12 APIs banayi\").",
-      links: [L.ats, L.jobs],
+      links: [L.builder, L.ats],
       chips: ["How to apply", "Fresher help"],
     },
   },
