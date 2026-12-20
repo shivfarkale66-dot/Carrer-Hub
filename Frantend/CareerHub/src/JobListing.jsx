@@ -276,6 +276,9 @@ export default function JobListing({ search = true }) {
                 <p className="mt-5 text-slate-700 max-w-sm">
                   Explore thousands of job opportunities and start your career journey today.
                 </p>
+                <Link to="/live-jobs" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0F5CFF] shadow-sm hover:shadow-md">
+                  Live jobs from across India <span aria-hidden="true">&rarr;</span>
+                </Link>
               </div>
 
               <form

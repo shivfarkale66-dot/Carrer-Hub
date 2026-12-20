@@ -63,7 +63,7 @@ public class SecurityConfig {
                         "/api/auth/verify-email", "/api/auth/resend-code").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/jobs/**", "/api/companies/**", "/api/job-posts").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/jobs/**", "/api/companies/**", "/api/job-posts", "/api/external-jobs").permitAll()
                 // admin only: a normal USER gets 403
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // everything else needs a valid login

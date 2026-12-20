@@ -16,6 +16,7 @@ export const START_CHIPS = ["Find jobs", "How to apply", "Check my resume (ATS)"
 
 const L = {
   jobs: { label: "Find Jobs", to: "/jobs" },
+  live: { label: "Live Jobs (India)", to: "/live-jobs" },
   companies: { label: "Companies", to: "/companies" },
   ats: { label: "ATS Resume Checker", to: "/ats-checker" },
   builder: { label: "Resume Builder", to: "/resume-builder" },
@@ -158,8 +159,8 @@ const INTENTS = [
     id: "jobs",
     keys: ["job", "jobs", "vacancy", "vacancies", "opening", "openings", "hiring", "naukri", "find job", "find jobs", "job search", "kaam chahiye", "work from home", "remote", "part time", "full time"],
     en: {
-      text: "Open Find Jobs to search by title, location, job type and experience. Use the Filters button to narrow results and the star to save a job for later.",
-      links: [L.jobs, L.companies],
+      text: "Open Find Jobs to search by title, location, job type and experience. Use the Filters button to narrow results and the star to save a job for later. For real openings from across India, check Live Jobs.",
+      links: [L.jobs, L.live, L.companies],
       chips: ["How to apply", "Fresher help"],
     },
     hi: {
@@ -304,4 +305,4 @@ export function getReply(input, ctx = {}) {
     links: r.links || [],
     chips: r.chips || [],
   };
-   }
+}
