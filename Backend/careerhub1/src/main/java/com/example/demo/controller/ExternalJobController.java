@@ -48,7 +48,8 @@ public class ExternalJobController {
     public ResponseEntity<?> search(
             @RequestParam(defaultValue = "") String what,
             @RequestParam(defaultValue = "") String where,
-            @RequestParam(defaultValue = "1") int page) {
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "90") int days) {
 
         if (appId.isBlank() || appKey.isBlank()) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
@@ -58,8 +59,9 @@ public class ExternalJobController {
         what = clean(what);
         where = clean(where);
         page = Math.max(1, Math.min(page, 20));
+        days = Math.max(0, Math.min(days, 365)); // 0 = any date; old posts are often already closed
 
-        String key = (what + "|" + where + "|" + page).toLowerCase();
+        String key = (what + "|" + where + "|" + page + "|" + days).toLowerCase();
         Cached hit = cache.get(key);
         if (hit != null && System.currentTimeMillis() - hit.at() < CACHE_MS) {
             return ResponseEntity.ok(hit.body());
@@ -73,6 +75,7 @@ public class ExternalJobController {
                     .queryParam("results_per_page", PER_PAGE)
                     .queryParam("sort_by", "date")
                     .queryParam("content-type", "application/json");
+            if (days > 0) builder.queryParam("max_days_old", days);
             if (!what.isEmpty()) builder.queryParam("what", what);
             if (!where.isEmpty()) builder.queryParam("where", where);
             URI uri = builder.build().encode().toUri();
@@ -86,7 +89,12 @@ public class ExternalJobController {
             Object results = raw.get("results");
             if (results instanceof List<?> list) {
                 for (Object o : list) {
-                    if (o instanceof Map<?, ?> m) jobs.add(toJob(m));
+                    if (o instanceof Map<?, ?> m) {
+                        Map<String, Object> job = toJob(m);
+                        String title = str(job.get("title")).trim();
+                        // skip empty titles and dummy "test" postings
+                        if (!title.isEmpty() && !title.equalsIgnoreCase("test")) jobs.add(job);
+                    }
                 }
             }
 

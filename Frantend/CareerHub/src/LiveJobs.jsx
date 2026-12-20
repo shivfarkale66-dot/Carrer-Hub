@@ -9,6 +9,7 @@ import { API_BASE } from "./Config.js";
 
 const POPULAR = ["Java Developer", "React Developer", "Python Developer", "Data Analyst", "Digital Marketing", "Accountant", "Sales Executive", "Customer Support"];
 const CITIES = ["Bhopal", "Indore", "Delhi", "Mumbai", "Bengaluru", "Pune", "Hyderabad", "Chennai"];
+const DAY_OPTIONS = [["30", "Last 30 days"], ["90", "Last 3 months"], ["180", "Last 6 months"], ["0", "Any time"]];
 const COLORS = ["bg-[#2F80ED]", "bg-[#0B3FA8]", "bg-[#0E7490]", "bg-[#6D28D9]", "bg-[#047857]", "bg-[#B45309]", "bg-[#BE123C]", "bg-[#4338CA]"];
 
 const colorFor = (text) => COLORS[[...String(text || "?")].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
@@ -42,6 +43,7 @@ export default function LiveJobs() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
   const l = params.get("l") || "";
+  const days = params.get("d") ?? "90";
   const page = Math.max(1, Number(params.get("p")) || 1);
 
   const [what, setWhat] = useState(q);
@@ -60,7 +62,7 @@ export default function LiveJobs() {
     const ctrl = new AbortController();
     setState((s) => ({ ...s, loading: true, error: "", notReady: false }));
 
-    const url = `${API_BASE}/api/external-jobs?what=${encodeURIComponent(q)}&where=${encodeURIComponent(l)}&page=${page}`;
+    const url = `${API_BASE}/api/external-jobs?what=${encodeURIComponent(q)}&where=${encodeURIComponent(l)}&days=${days}&page=${page}`;
     fetch(url, { signal: ctrl.signal })
       .then(async (res) => {
         const body = await res.json().catch(() => ({}));
@@ -78,13 +80,14 @@ export default function LiveJobs() {
         }
       });
     return () => ctrl.abort();
-  }, [q, l, page, tick]);
+  }, [q, l, days, page, tick]);
 
   const go = useCallback(
     (next) => {
       const p = new URLSearchParams();
       if (next.q) p.set("q", next.q);
       if (next.l) p.set("l", next.l);
+      if (next.d !== undefined && next.d !== "90") p.set("d", next.d);
       if (next.p && next.p > 1) p.set("p", String(next.p));
       setParams(p);
     },
@@ -93,11 +96,11 @@ export default function LiveJobs() {
 
   const submit = (e) => {
     e.preventDefault();
-    go({ q: what.trim(), l: where.trim(), p: 1 });
+    go({ q: what.trim(), l: where.trim(), d: days, p: 1 });
   };
 
   const changePage = (p) => {
-    go({ q, l, p });
+    go({ q, l, d: days, p });
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -121,7 +124,7 @@ export default function LiveJobs() {
             Live jobs from across India
           </h1>
           <p className="mt-2 max-w-2xl text-slate-600">
-            Fresh openings, updated in real time. Press <b>Apply</b> and you finish your application on the company's own job page.
+            Fresh openings, updated in real time. Press <b>View job &amp; apply</b> to open the full job. You finish your application on the employer's page.
           </p>
 
           <form onSubmit={submit} className="mt-6 rounded-2xl border border-[#E1E9FA] bg-white p-4 shadow-sm">
@@ -153,17 +156,28 @@ export default function LiveJobs() {
 
             <div className="mt-3 flex flex-wrap gap-2">
               {POPULAR.map((p) => (
-                <button key={p} type="button" onClick={() => go({ q: p, l, p: 1 })} className="rounded-full bg-[#EAF2FF] px-3 py-1 text-sm font-medium text-[#0B3FA8] hover:bg-[#2F80ED] hover:text-white">
+                <button key={p} type="button" onClick={() => go({ q: p, l, d: days, p: 1 })} className="rounded-full bg-[#EAF2FF] px-3 py-1 text-sm font-medium text-[#0B3FA8] hover:bg-[#2F80ED] hover:text-white">
                   {p}
                 </button>
               ))}
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <label htmlFor="days" className="text-sm font-semibold text-slate-600">Posted</label>
+              <select
+                id="days"
+                value={days}
+                onChange={(e) => go({ q, l, d: e.target.value, p: 1 })}
+                className="h-9 rounded-lg border border-[#D7E3FB] bg-white px-2 text-sm outline-none focus:border-[#2F80ED]"
+              >
+                {DAY_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              </select>
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
               {CITIES.map((c) => (
                 <button
                   key={c}
                   type="button"
-                  onClick={() => go({ q, l: c, p: 1 })}
+                  onClick={() => go({ q, l: c, d: days, p: 1 })}
                   className={`rounded-full border px-3 py-1 text-sm font-medium transition ${
                     l.toLowerCase() === c.toLowerCase() ? "border-[#2F80ED] bg-[#2F80ED] text-white" : "border-[#D7E3FB] text-slate-600 hover:border-[#2F80ED]"
                   }`}
@@ -250,7 +264,7 @@ export default function LiveJobs() {
                                 rel="noopener noreferrer nofollow sponsored"
                                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-br from-[#2F80ED] to-[#0B3FA8] px-5 text-sm font-semibold text-white transition hover:shadow-lg active:scale-95"
                               >
-                                Apply on company site <ExternalLink size={15} />
+                                View job &amp; apply <ExternalLink size={15} />
                               </a>
                             )}
                           </div>
@@ -284,7 +298,7 @@ export default function LiveJobs() {
 
                 <p className="mt-6 text-center text-xs text-slate-400">
                   Jobs by <a href={data.attributionUrl || "https://www.adzuna.in"} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2F80ED] hover:underline">Adzuna</a>.
-                  The application is completed on the original job page.
+                  The job opens on Adzuna, which takes you to the employer to apply.
                 </p>
               </>
             )}
