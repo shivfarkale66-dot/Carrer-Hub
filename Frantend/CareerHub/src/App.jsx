@@ -22,6 +22,7 @@ import ContactUs from "./ContactUs.jsx";
 import AtsChecker from "./AtsChecker.jsx";
 import ResumeBuilder from "./ResumeBuilder.jsx";
 import LiveJobs from "./LiveJobs.jsx";
+import Tracker from "./Tracker.jsx";
 import ChatBot from "./ChatBot.jsx";
 
 // User Pages
@@ -75,6 +76,7 @@ export default function App() {
       <Route path="/ats-checker" element={<AtsChecker />} />
       <Route path="/resume-builder" element={<ResumeBuilder />} />
       <Route path="/live-jobs" element={<LiveJobs />} />
+      <Route path="/tracker" element={<Tracker />} />
 
       {/* USER PROTECTED ROUTES */}
 

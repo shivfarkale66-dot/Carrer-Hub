@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import { API_BASE } from "./Config.js";
+import MatchBadge from "./MatchBadge.jsx";
+import TrackButtons from "./TrackButtons.jsx";
+import useTracker from "./useTracker.js";
 
 // "Live jobs from across India" shown under the CareerHub jobs on the Find Jobs page.
 // It follows the keyword and city the user typed. "View job & apply" opens the real job page.
@@ -21,7 +24,22 @@ const ago = (iso) => {
   return `Posted ${Math.floor(days / 30)} month${days >= 60 ? "s" : ""} ago`;
 };
 
+// Adzuna asks for an "Adzuna" label (at least 116x23 px, linked to Adzuna) on every job they supply
+function AdzunaTag() {
+  return (
+    <a
+      href="https://www.adzuna.in"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex h-[24px] min-w-[120px] items-center justify-center rounded-md border border-[#D7E3FB] bg-white px-2 text-[11px] font-semibold text-slate-500 hover:text-[#0F5CFF]"
+    >
+      Jobs by <span className="ml-1 font-extrabold text-[#0F5CFF]">adzuna</span>
+    </a>
+  );
+}
+
 export default function LiveJobsStrip({ keyword = "", location = "" }) {
+  const tracker = useTracker();
   const [state, setState] = useState({ loading: true, jobs: [], total: 0, hidden: false });
 
   // wait a moment after typing, so we do not call the server on every key
@@ -93,8 +111,11 @@ export default function LiveJobsStrip({ keyword = "", location = "" }) {
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
                     {job.salary && <span className="rounded-full bg-green-100 px-2.5 py-1 text-green-800">{job.salary}</span>}
                     {job.type && <span className="rounded-full bg-[#EAF2FF] px-2.5 py-1 text-[#0B3FA8]">{job.type}</span>}
+                    <MatchBadge title={job.title} text={job.description} />
                     <span className="font-normal text-slate-400">{ago(job.created)}</span>
                   </div>
+                  <div className="mt-2"><AdzunaTag /></div>
+                  <TrackButtons job={job} tracker={tracker} />
                 </div>
               </div>
               {job.redirectUrl && (

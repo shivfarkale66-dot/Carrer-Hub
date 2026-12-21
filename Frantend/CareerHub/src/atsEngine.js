@@ -153,7 +153,7 @@ export function extractJobKeywords(jd, limit = 22) {
     .map((k) => k.term);
 }
 
-const cleanLine = (l) => l.replace(/^[\s•\-*▪●·–—>◦■□✓✔➢➤o]+\s+/, "").trim();
+const cleanLine = (l) => l.replace(/^[\s•\-\*▪●·–—>◦■□✓✔➢➤o]+\s+/, "").trim();
 
 function detectSections(lines) {
   const found = {};
@@ -405,4 +405,31 @@ export async function readResumeFile(file) {
   }
 
   throw new Error("Please upload a PDF, DOCX or TXT file.");
+}
+
+// ---------- job match % (used on job cards) ----------
+// title words that say nothing about skills
+const GENERIC_TITLE = new Set(
+  "senior junior associate executive manager head trainee intern internship fresher stack assistant officer coordinator lead principal staff".split(" ")
+);
+
+// How well does the resume cover the keywords of one job? Returns null when we cannot tell.
+export function keywordMatch(resumeText, jobText, title = "") {
+  const resume = String(resumeText || "").toLowerCase();
+  if (resume.trim().length < 40) return null;
+
+  const found = extractJobKeywords(`${title}. ${title}. ${jobText || ""}`, 14);
+  const titleWords = (String(title).toLowerCase().match(/[a-z][a-z+#.]{3,}/g) || [])
+    .map((w) => w.replace(/\.+$/, ""))
+    .filter((w) => w.length >= 4 && !STOP.has(w) && !GENERIC_TITLE.has(w));
+  const keywords = [...new Set([...found.filter((k) => !GENERIC_TITLE.has(k)), ...titleWords])].slice(0, 16);
+  if (keywords.length < 3) return null;
+
+  const matched = keywords.filter((k) => (canonicalFor(k) ? hasSkill(resume, canonicalFor(k)) : hasTerm(resume, k)));
+  return {
+    percent: Math.round((matched.length * 100) / keywords.length),
+    matched,
+    missing: keywords.filter((k) => !matched.includes(k)),
+    total: keywords.length,
+  };
 }

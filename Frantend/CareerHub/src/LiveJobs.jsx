@@ -3,6 +3,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ExternalLink, MapPin, Search, ShieldAlert } from "lucide-react";
 import Navbar from "./Navbar.jsx";
 import { API_BASE } from "./Config.js";
+import MatchBadge, { MatchHint } from "./MatchBadge.jsx";
+import TrackButtons from "./TrackButtons.jsx";
+import useTracker from "./useTracker.js";
 
 // Live jobs from the backend (/api/external-jobs, powered by the Adzuna API).
 // We only SHOW the jobs. "Apply" opens the original job page, where the real application is done.
@@ -24,6 +27,20 @@ const ago = (iso) => {
   return `Posted ${Math.floor(days / 30)} month${days >= 60 ? "s" : ""} ago`;
 };
 
+// Adzuna asks for an "Adzuna" label (at least 116x23 px, linked to Adzuna) on every job they supply
+function AdzunaTag() {
+  return (
+    <a
+      href="https://www.adzuna.in"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex h-[24px] min-w-[120px] items-center justify-center rounded-md border border-[#D7E3FB] bg-white px-2 text-[11px] font-semibold text-slate-500 hover:text-[#0F5CFF]"
+    >
+      Jobs by <span className="ml-1 font-extrabold text-[#0F5CFF]">adzuna</span>
+    </a>
+  );
+}
+
 function Skeleton() {
   return (
     <div className="animate-pulse rounded-2xl border border-[#E1E9FA] bg-white p-5">
@@ -41,6 +58,7 @@ function Skeleton() {
 
 export default function LiveJobs() {
   const [params, setParams] = useSearchParams();
+  const tracker = useTracker();
   const q = params.get("q") || "";
   const l = params.get("l") || "";
   const days = params.get("d") ?? "90";
@@ -233,6 +251,8 @@ export default function LiveJobs() {
                   )}
                 </p>
 
+                <MatchHint />
+
                 <div className="space-y-4">
                   {jobs.map((job) => (
                     <article key={job.id || job.redirectUrl} className="rounded-2xl border border-[#E1E9FA] bg-white p-5 shadow-sm transition hover:shadow-md">
@@ -251,12 +271,18 @@ export default function LiveJobs() {
                             {job.salary && <span className="rounded-full bg-green-100 px-2.5 py-1 text-green-800">{job.salary}</span>}
                             {job.type && <span className="rounded-full bg-[#EAF2FF] px-2.5 py-1 text-[#0B3FA8]">{job.type}</span>}
                             {job.category && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">{job.category}</span>}
+                            <MatchBadge title={job.title} text={job.description} />
                           </div>
 
                           {job.description && <p className="mt-3 text-sm text-slate-600">{job.description}</p>}
 
+                          <TrackButtons job={job} tracker={tracker} />
+
                           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                            <span className="text-xs text-slate-400">{ago(job.created)}</span>
+                            <span className="flex flex-wrap items-center gap-3">
+                              <span className="text-xs text-slate-400">{ago(job.created)}</span>
+                              <AdzunaTag />
+                            </span>
                             {job.redirectUrl && (
                               <a
                                 href={job.redirectUrl}

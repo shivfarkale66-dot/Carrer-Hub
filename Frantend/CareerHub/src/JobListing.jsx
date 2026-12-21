@@ -12,6 +12,7 @@ import Navbar from "./Navbar.jsx";
 import { cityOptions } from "./JobsCatalog.js";
 import useJobs from "./UseJobs.js";
 import LiveJobsStrip from "./LiveJobsStrip.jsx";
+import MatchBadge, { MatchHint } from "./MatchBadge.jsx";
 import { getMyApplications } from "./Api.js";
 import { getLoggedInUser, getSavedJobs, toggleSavedJob } from "./Storage.js";
 
@@ -416,6 +417,8 @@ export default function JobListing({ search = true }) {
                 )}
               </button>
 
+              <MatchHint />
+
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <p className="text-slate-600">
                   {loading
@@ -447,7 +450,7 @@ export default function JobListing({ search = true }) {
 
               {!loading && !jobsError && visibleJobs.length === 0 && (
                 <div className="bg-white border border-[#E1E9FA] rounded-2xl p-10 text-center">
-                  <p className="text-slate-600">No jobs match your search. Try removing a filter.</p>
+                  <p className="text-slate-600">No CareerHub jobs match your search. Try removing a filter, or see the live jobs below.</p>
                   <button onClick={clearAll} className={`${blueBtn} px-6 py-2 rounded-lg mt-4 transition hover:brightness-110 active:scale-95`}>
                     Clear all
                   </button>
@@ -493,6 +496,7 @@ export default function JobListing({ search = true }) {
                           <span className="font-semibold text-[#0B1B4D]">{j.pay}</span>
                           <span>{j.exp}</span>
                         </p>
+                        <div className="mt-2 empty:hidden"><MatchBadge title={j.title} text={`${j.description || ""} ${j.exp || ""}`} /></div>
                         {j.description && (
                           <p className="text-sm text-slate-500 mt-2 line-clamp-1">{j.description}</p>
                         )}
@@ -575,7 +579,9 @@ export default function JobListing({ search = true }) {
                   </button>
                 </div>
               )}
-            <LiveJobsStrip keyword={query.keyword} location={query.location} />
+
+              {/* real openings from across India (Adzuna), follows the keyword and city above */}
+              <LiveJobsStrip keyword={query.keyword} location={query.location} />
             </section>
           </div>
         </div>

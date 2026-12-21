@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import Navbar from "./Navbar.jsx";
 import { analyzeResume, readResumeFile } from "./atsEngine.js";
+import { saveMyResumeText } from "./myResume.js";
 
 const MAX_SIZE = 5 * 1024 * 1024;
 
@@ -55,6 +56,7 @@ export default function AtsChecker() {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [dragging, setDragging] = useState(false);
+  const [savedForMatch, setSavedForMatch] = useState(false);
   const fileRef = useRef(null);
   const resultRef = useRef(null);
 
@@ -245,6 +247,13 @@ export default function AtsChecker() {
                         className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#2F80ED] hover:underline"
                       >
                         <RotateCcw size={14} /> Check another resume
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSavedForMatch(saveMyResumeText(resumeText))}
+                        className="mt-2 block text-sm font-semibold text-[#2F80ED] hover:underline"
+                      >
+                        {savedForMatch ? "Saved. A match % now shows on every job" : "Use this resume for job match %"}
                       </button>
                     </div>
                   </div>

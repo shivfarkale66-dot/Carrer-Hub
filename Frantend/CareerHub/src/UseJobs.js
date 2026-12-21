@@ -8,7 +8,7 @@ import { API_BASE as BASE } from "./Config.js";
 
 // Round logo colours (same look as before). Full class names so Tailwind can see them.
 const COLORS = [
-  "bg-[#FF8A00]",
+  "bg-[#2F80ED]",
   "bg-red-500",
   "bg-violet-500",
   "bg-emerald-500",
