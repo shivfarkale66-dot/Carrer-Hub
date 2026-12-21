@@ -1,6 +1,6 @@
 // The resume used for "match %" on job cards.
 // Order: a resume saved from the ATS Checker, else the draft of the Resume Builder. Stays in this browser.
-import { emptyResume, resumeToText } from "./resumeTemplates.js";
+import { emptyResume, resumeToText } from "./ResumeTemplates.jsx";
 
 const OWN = "ch_my_resume_text";
 const DRAFT = "ch_resume_draft_v1";

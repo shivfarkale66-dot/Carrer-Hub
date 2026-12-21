@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bookmark, BookmarkCheck, CheckCircle2 } from "lucide-react";
-import { STATUS_LABEL } from "./useTracker.js";
+import { STATUS_LABEL } from "./useTracker.jsx";
 
 // "Save" and "I applied" buttons under a live job. `tracker` comes from useTracker() of the list.
 export default function TrackButtons({ job, tracker }) {

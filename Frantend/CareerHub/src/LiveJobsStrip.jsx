@@ -4,7 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { API_BASE } from "./Config.js";
 import MatchBadge from "./MatchBadge.jsx";
 import TrackButtons from "./TrackButtons.jsx";
-import useTracker from "./useTracker.js";
+import useTracker from "./useTracker.jsx";
 
 // "Live jobs from across India" shown under the CareerHub jobs on the Find Jobs page.
 // It follows the keyword and city the user typed. "View job & apply" opens the real job page.

@@ -5,7 +5,7 @@ import Navbar from "./Navbar.jsx";
 import { API_BASE } from "./Config.js";
 import MatchBadge, { MatchHint } from "./MatchBadge.jsx";
 import TrackButtons from "./TrackButtons.jsx";
-import useTracker from "./useTracker.js";
+import useTracker from "./useTracker.jsx";
 
 // Live jobs from the backend (/api/external-jobs, powered by the Adzuna API).
 // We only SHOW the jobs. "Apply" opens the original job page, where the real application is done.

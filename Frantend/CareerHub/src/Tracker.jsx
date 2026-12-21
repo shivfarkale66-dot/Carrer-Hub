@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ExternalLink, Trash2 } from "lucide-react";
 import Navbar from "./Navbar.jsx";
-import useTracker, { STATUSES, STATUS_LABEL } from "./useTracker.js";
+import useTracker, { STATUSES, STATUS_LABEL } from "./useTracker.jsx";
 
 // Job Tracker: every live job the candidate saved or applied to, in one board.
 // Columns: Saved, Applied, Interview, Offer, Rejected. Saved in the backend, so it is the same on every device.
