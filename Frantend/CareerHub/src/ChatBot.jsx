@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MessageCircle, Send, X, ChevronRight } from "lucide-react";
 import logo from "./assets/careerhub-icon.png";
-import { getReply } from "./botbrain.js";
+import { getReply } from "./Botbrain.js";
 
 // Floating "CareerHub Support" chat. It answers automatically and instantly.
 // Mounted once in App.jsx; hidden on admin pages, the interview call and the Messages page.

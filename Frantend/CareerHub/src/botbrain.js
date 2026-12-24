@@ -18,6 +18,7 @@ const L = {
   jobs: { label: "Find Jobs", to: "/jobs" },
   live: { label: "Live Jobs (India)", to: "/live-jobs" },
   tracker: { label: "Job Tracker", to: "/tracker" },
+  tests: { label: "Skill Tests", to: "/tests" },
   companies: { label: "Companies", to: "/companies" },
   ats: { label: "ATS Resume Checker", to: "/ats-checker" },
   builder: { label: "Resume Builder", to: "/resume-builder" },
@@ -70,6 +71,13 @@ const INTENTS = [
       links: [L.dash, L.notifications],
       chips: ["Interview help", "Talk to support"],
     },
+  },
+  {
+    id: "tests",
+    keys: ["test", "tests", "skill test", "mock test", "quiz", "mcq", "java test", "python test", "sql test", "c++ test", "online test", "exam", "coding test", "assessment"],
+    needsLogin: true,
+    en: { text: "Take a free skill test: Java, Python, C++ or SQL. You get 10 random questions in 15 minutes and your score, the right answers and explanations right after you submit.", links: [L.tests], chips: ["Resume tips", "Find jobs"] },
+    hi: { text: "Free skill test do: Java, Python, C++ ya SQL. 15 minute mein 10 random sawaal aate hain, aur submit karte hi score, sahi jawab aur explanation mil jata hai.", links: [L.tests], chips: ["Resume tips", "Find jobs"] },
   },
   {
     id: "tracker",
