@@ -17,6 +17,8 @@ export const START_CHIPS = ["Find jobs", "How to apply", "Check my resume (ATS)"
 const L = {
   jobs: { label: "Find Jobs", to: "/jobs" },
   live: { label: "Live Jobs (India)", to: "/live-jobs" },
+  tracker: { label: "Job Tracker", to: "/tracker" },
+  tests: { label: "Skill Tests", to: "/tests" },
   companies: { label: "Companies", to: "/companies" },
   ats: { label: "ATS Resume Checker", to: "/ats-checker" },
   builder: { label: "Resume Builder", to: "/resume-builder" },
@@ -69,6 +71,20 @@ const INTENTS = [
       links: [L.dash, L.notifications],
       chips: ["Interview help", "Talk to support"],
     },
+  },
+  {
+    id: "tests",
+    keys: ["test", "tests", "skill test", "mock test", "quiz", "mcq", "java test", "python test", "sql test", "c++ test", "online test", "exam", "coding test", "assessment"],
+    needsLogin: true,
+    en: { text: "Take a free skill test: Java, Python, C++ or SQL. You get 10 random questions in 15 minutes and your score, the right answers and explanations right after you submit.", links: [L.tests], chips: ["Resume tips", "Find jobs"] },
+    hi: { text: "Free skill test do: Java, Python, C++ ya SQL. 15 minute mein 10 random sawaal aate hain, aur submit karte hi score, sahi jawab aur explanation mil jata hai.", links: [L.tests], chips: ["Resume tips", "Find jobs"] },
+  },
+  {
+    id: "tracker",
+    keys: ["job tracker", "tracker", "saved jobs", "save job", "i applied", "applied on other site", "track jobs", "kahan apply kiya"],
+    needsLogin: true,
+    en: { text: "Use the Job Tracker to keep every live job you saved or applied to. On Live Jobs press Save, or I applied after you apply on the employer's page. Then move the job to Interview, Offer or Rejected as things change.", links: [L.tracker, L.live], chips: ["Find jobs", "Resume tips"] },
+    hi: { text: "Job Tracker mein wo saari live jobs rehti hain jo aapne save ki ya jahan apply kiya. Live Jobs par Save dabao, ya employer ke page par apply karne ke baad I applied dabao. Phir jaise-jaise baat aage badhe, job ko Interview, Offer ya Rejected mein move karo.", links: [L.tracker, L.live], chips: ["Find jobs", "Resume tips"] },
   },
   {
     id: "resume",

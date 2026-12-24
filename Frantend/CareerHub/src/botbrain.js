@@ -9,7 +9,7 @@ const HINGLISH_WORDS = [
   "kaise", "kya", "kyu", "kyun", "mujhe", "mera", "meri", "mere", "nahi", "nahin", "hai", "hain", "karu", "karna",
   "kare", "karein", "chahiye", "batao", "bataiye", "bhai", "naukri", "kaam", "kahan", "kab", "kitna", "wala", "wali",
   "bhejo", "dikhao", "madad", "samajh", "nhi", "krna", "kro", "kru", "hoga", "hota", "toh", "aur", "ya", "sir",
-  "gaya", "gayi", "bhul", "aaya", "aayi", "milega", "banana", "banao", "mein", "hu", "bhi",
+  "gaya", "gayi", "bhul", "aaya", "aayi", "milega", "banana", "banao", "mein", "hu", "bhi", "namaste",
 ];
 
 export const START_CHIPS = ["Find jobs", "How to apply", "Check my resume (ATS)", "Interview help", "Talk to support"];
@@ -278,7 +278,8 @@ export function getReply(input, ctx = {}) {
   const raw = String(input || "").trim();
   const n = normalize(CHIP_TO_TEXT[raw] || raw);
   const hinglish = isHinglish(normalize(raw));
-  const firstName = (ctx.name || "").split(" ")[0] || "there";
+  const name = typeof ctx?.name === "string" ? ctx.name.trim() : "";
+  const firstName = name.split(/\s+/)[0] || "there";
 
   let best = null;
   let bestScore = 0;
@@ -297,7 +298,7 @@ export function getReply(input, ctx = {}) {
     return { text: f.text, links: f.links || [], chips: f.chips || [] };
   }
 
-  if (best.needsLogin && !ctx.loggedIn) {
+  if (best.needsLogin && !ctx?.loggedIn) {
     return {
       text: hinglish
         ? "Ye dekhne ke liye pehle login karna hoga. Account nahi hai to Sign Up karo, ye free hai."
