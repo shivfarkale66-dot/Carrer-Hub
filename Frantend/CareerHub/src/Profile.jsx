@@ -958,6 +958,10 @@ export default function Profile() {
 
     { label: "ATS Resume Check", to: "/ats-checker", icon: icons.check },
 
+    { label: "Job Tracker", to: "/tracker", icon: icons.bookmark },
+
+    { label: "Skill Tests", to: "/tests", icon: icons.check },
+
     { label: "Contact Us", to: "/contact", icon: icons.mail },
 
     { label: "Settings", to: "/settings", icon: icons.sliders },

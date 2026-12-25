@@ -32,7 +32,6 @@ import ChatBot from "./ChatBot.jsx";
 import ApplyJob from "./ApplyJob.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Messages from "./Messages.jsx";
-import Notifications from "./Notifications.jsx";
 import Profile from "./Profile.jsx";
 import Settings from "./Settings.jsx";
 import MyInterviews from "./MyInterviews.jsx";
@@ -109,15 +108,6 @@ export default function App() {
         element={
           <ProtectedRoute role="USER">
             <Messages />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/notifications"
-        element={
-          <ProtectedRoute role="USER">
-            <Notifications />
           </ProtectedRoute>
         }
       />
